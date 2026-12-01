@@ -1,89 +1,68 @@
-# Repository Guidelines
+# Ghost Runner — agent instructions
 
-## Project Structure & Module Organization
-- `src/core/` runs headless tasks (`index.ts`, scheduler, recorder) while `src/utils/` and `src/config/` centralize reusable Playwright helpers; add new automation primitives here rather than inside tasks.
-- `src/config/runtimePaths.ts` handles path resolution for both development and Electron packaged modes. It exports `APP_ROOT`, `DATA_ROOT`, `TASKS_DIR`, `USER_DATA_DIR`, and file paths used throughout the codebase.
-- `src/server/` hosts the Express + Socket.io backend (`controllers/`, `routes/`, `public/` assets) that powers live logs and scheduler APIs; keep HTTP handlers thin and push work into services under `src/core/`.
-  - Task source editing: `GET /api/tasks/:taskName/source` returns source with metadata (origin, save type); edits saved via `POST /api/upload-task`
-  - Syntax validation uses Node.js `vm.Script` before persisting
-- `electron/` contains the Electron main process (`main.ts`), preload script (`preload.ts`), and modularized lib modules:
-  - `lib/window.ts` - BrowserWindow creation/management
-  - `lib/tray.ts` - System tray with scheduler controls and flexible time presets (5m-48h)
-  - `lib/network.ts` - Backend API helpers
-  - `lib/paths.ts` - ASAR-aware resource path resolution
-  - `lib/constants.ts` - Timing constants for tray polls and presets
-  - `lib/types.ts` - Tray state and API response types
-- `shared/types/` contains centralized TypeScript types shared between frontend and backend to prevent type drift.
-- `frontend/` contains the Vite/React UI with shadcn/Tailwind components; app-level utilities live under `frontend/src/lib/` and dashboard widgets under `frontend/src/components/`.
-- Automation scripts sit in `tasks/public/` (shared) and `tasks/private/` (local, gitignored); related fixtures go in the same folder for discoverability. Persistent browser data is under `user_data/`; JSON state (`schedule.json`, `settings.json`, `failures.json`) belongs at repo root.
-- Tests reside in `test/**/*.test.js` using Node's built-in test runner.
+Ghost Runner runs stealthy Playwright browser automations ("tasks") on a schedule. It ships as a CLI, a web UI (Express + Socket.io backend, React frontend) and a macOS Electron desktop app that bundles both. This file is the single source of agent instructions; `CLAUDE.md` only imports it.
 
-## Build, Test, and Development Commands
+## Stack
 
-### Development Mode
-- `npm run ui` launches dev-runner (backend + hot-reloading frontend proxy) for local UI work.
-- `npm run bot -- --task=my_task` executes a task via Playwright using the monitored page wrapper.
-- `npm run record -- --name=my_task --type=public` captures new flows; use `--type=private` for sensitive work.
-- `npm run schedule` starts the cron scheduler headless; `npm run ui:prod` builds the frontend then serves Express + static assets.
-- Frontend-only builds use `npm run build:frontend`; setup scripts `npm run setup-login` / `npm run verify-login` maintain the persistent Chromium profile.
+Node + TypeScript 7 run with `tsx` (package is CommonJS; `tsconfig` uses NodeNext), Express 5, Socket.io, Zod 4, Playwright via `playwright-extra` + stealth plugin, `node-cron`/`cron-parser`. Frontend: React 19, Vite 8, Tailwind CSS 4 (v3-style JS config via `@config`), shadcn/ui on Radix. Desktop: Electron 41 + electron-builder. Package manager: **pnpm** (`pnpm-lock.yaml`); use `pnpm`, not `npm`.
 
-### Electron Desktop Mode
-- `npm run electron:dev` builds frontend, server, and Electron main process, then launches the desktop app.
-- `npm run electron:start` starts the Electron app (requires prior build).
-- `npm run electron:dist` creates a distributable macOS .dmg/.zip in `release/`.
-- Build order: `build:frontend` → `build:server` → `build:electron` → `electron:start`.
+## Layout
 
-> **CRITICAL: Frontend Changes Must Be Rebuilt**
->
-> Electron loads the pre-built frontend from `frontend/dist/`, NOT the source files in `frontend/src/`.
-> After ANY modification to frontend code, you MUST run `npm run build:frontend` before testing in Electron.
-> Using `npm run electron:start` without rebuilding will silently load outdated UI.
+- `src/core/`: CLI entry (`index.ts`), scheduler, Codegen recorder, structured errors (`errors.ts`), the monitored page wrapper (`pageWrapper.ts`) and stdout status markers (`taskReporter.ts`).
+- `src/server/`: Express + Socket.io backend. `index.ts` exports `createGhostServer()` for Electron. Keep `routes/` and `controllers/` thin; business logic goes in `services/` (`TaskRunner`, `TaskExecutionService`, scheduler) and file persistence in `repositories/`.
+- `src/config/`: `runtimePaths.ts` (all file paths) and `browserConfig.ts` (launch, profiles, stealth).
+- `electron/`: main process (`main.ts`), preload, and `lib/` (window, tray, backend, network, paths, updater).
+- `shared/types/`: types shared by frontend and backend, re-exported from `index.ts`. Frontend imports `@shared/types`; backend uses a relative path.
+- `frontend/src/`: `components/shell/` (sidebar, page ids), `components/pages/` (one per page), `components/dashboard/` (feature widgets), `components/common/`, `components/ui/` (shadcn primitives), `hooks/`, `lib/`.
+- `tasks/public/` (shared) and `tasks/private/` (local, gitignored): task modules. Persistent browser profile: `user_data/` (gitignored). JSON state at the repo root in dev: `schedule.json`, `settings.json`, `failures.json`, `info-gathering.json`.
 
-### Build Outputs
-- `dist/` - Compiled backend TypeScript
-- `dist-electron/` - Compiled Electron main process
-- `frontend/dist/` - Production React build
-- `release/` - Electron distributable packages
+## Commands
 
-## Runtime Environment
+```bash
+pnpm run ui                  # dev: backend :3333 + frontend :5173 (dev-runner.ts)
+pnpm run ui:prod             # build frontend, serve it from Express
+pnpm run bot -- --task=name  # run one task from the CLI
+pnpm run record -- --name=my_task --type=public   # Codegen recorder; --type=private for sensitive flows
+pnpm run schedule            # headless scheduler from schedule.json
+pnpm run setup-login / verify-login               # maintain the persistent Chromium profile
 
-### Development vs Packaged Paths
-The `runtimePaths.ts` module resolves paths differently based on runtime mode:
+pnpm run electron:dev        # verified frontend build + server + electron, then launch
+pnpm run electron:dist       # macOS .dmg/.zip into release/
+pnpm release                 # publish the next patch release (see Releasing)
 
-**Development Mode:**
-- `APP_ROOT` = current working directory
-- `DATA_ROOT` = same as `APP_ROOT`
-- All files read/write to project root
+pnpm test                    # backend tests matching test/**/*.test.js
+pnpm exec tsx --test 'test/**/*.test.ts'          # backend TypeScript tests (not run by pnpm test)
+pnpm run test:coverage       # c8 over the .js backend tests
+cd frontend && pnpm run test:run                  # frontend Vitest, single run
+cd frontend && pnpm run lint                      # ESLint (frontend only)
+```
 
-**Electron Packaged Mode:**
-- `GHOST_RUNNER_APP_ROOT` = app bundle directory (set by Electron)
-- `GHOST_RUNNER_DATA_DIR` = `~/Library/Application Support/ghost-runner/` (macOS)
-- User-modifiable files stored in data directory
-- Bundled files copied to data directory on first run via `initializeRuntimeStorage()`
+Run the TypeScript tests yourself when you touch backend code: `pnpm test` does not pick them up. Report any failures you see, and say which ones were already failing before your change.
 
-When adding new file-based features, use exports from `runtimePaths.ts` rather than hardcoded paths.
+## Rules and gotchas
 
-## Coding Style & Naming Conventions
-- TypeScript everywhere (CommonJS modules). Use 2-space indentation, single quotes, and named exports when possible; keep `TaskMetadata` colocated with modules in `src/core/`.
-- Task files should follow `snake_case.js` to match CLI flags, and module folders should use kebab-case (e.g., `server/controllers/task-failures/`).
-- Run `tsx` entrypoints directly instead of compiling; include top-of-file JSDoc where behavior warrants clarification.
-- Shared types go in `shared/types/` with re-exports from `index.ts`. Import via `import type { Foo } from '@shared/types'` (frontend) or relative path (backend).
-
-## Testing Guidelines
-- Prefer Node's test runner via `npm test`; watch mode is `npm run test:watch`. Coverage is enforced with `npm run test:coverage` (c8, reporters: text/html/lcov); keep new features at or above the touched file's existing branch coverage.
-- Name specs `<feature>.test.js` and mirror the folder layout (`test/server/tasks-controller.test.js`). Stub external HTTP via supertest and avoid touching `user_data/` in tests.
+- **Electron loads `frontend/dist/`, not `frontend/src/`.** After any frontend change, run `pnpm run build:frontend` (or `electron:dev`, which rebuilds) before testing in Electron; `electron:start` alone loads stale UI. `build:frontend:verified` cleans, builds, verifies and writes `.build-manifest.json`.
+- **Paths:** use the exports of `src/config/runtimePaths.ts`, never hardcoded paths. In dev, data lives in the repo root; in the packaged app, in `GHOST_RUNNER_DATA_DIR` (`~/Library/Application Support/ghost-runner/`), and bundled files are copied there on first run by `initializeRuntimeStorage()`.
+- **ASAR:** packaged code sits in a read-only ASAR archive that cannot be a child-process `cwd`. `TaskRunner` spawns with the archive's parent directory; keep that for every spawn (tasks, scheduler, setup-login).
+- **Never delete `user_data/`** — it holds the logged-in browser sessions. Tests must not touch it.
+- **Tasks** are JS modules exporting `async function run(page)`; return `{ data, metadata: { category, ttl, dataType } }` for info-gathering tasks. Name files `snake_case.js` to match `--task=`. Task names are validated against path traversal (`taskValidators`).
+- **Status markers:** tasks report through stdout markers (`[TASK_STATUS:STARTED|COMPLETED|FAILED|COMPLETED_WITH_DATA]`), parsed by `src/server/utils/taskParser.ts`. A new error type touches `errors.ts`, `pageWrapper.ts` and `taskParser.ts` together.
+- **Task source editing:** `GET /api/tasks/:taskName/source` returns content plus `sourceOrigin` (`writable`/`bundled`) and `saveType`; edits are saved through `POST /api/upload-task` after a `vm.Script` syntax check. Bundled/root tasks save as public overrides in writable storage.
+- **Failures** dedupe: the same error within 24 h increments `count` in `failures.json`.
+- **`cron-parser`:** import by name (`import { CronExpressionParser } from 'cron-parser'`); the default import resolves to the CJS module object in the browser bundle.
+- **Theme:** one dark "Noir" theme. Use token classes (`bg-background`, `bg-card`, `text-muted-foreground`, `text-faint`, …) defined as CSS variables in `frontend/src/index.css` and mapped in `tailwind.config.js`; never raw palette colors. No decorative motion: no entrance animations, glows, blurs or gradients.
+- **Types:** no `any` (a few Playwright internals excepted); catch `unknown` and narrow with type guards.
+- **Electron security:** keep `nodeIntegration: false`, `contextIsolation: true`, `sandbox: true`; external URLs open in the system browser.
+- After editing `schedule.json`, `settings.json` or `failures.json` by hand, load the UI to confirm the parser accepts them.
 
 ## Releasing
-- `pnpm release` publishes the next patch version of `main` (`minor`, `major` or an exact `X.Y.Z` also work; `--dry-run` previews). It needs only `gh` signed in with push access: GitHub Actions builds, signs and verifies every installer, and publishes the release only after all files are attached.
-- `pnpm release:verify vX.Y.Z` checks an existing release. **Signed test build** in the Actions tab builds signed installers from a branch without releasing.
+
+- `pnpm release` publishes the next patch of `main` (`minor`, `major` or an exact `X.Y.Z` also work; `--dry-run` previews). It only needs `gh` signed in with push access: GitHub Actions builds, signs and verifies every installer, and publishes only after all files are attached.
+- `pnpm release:verify vX.Y.Z` checks an existing release. The **Signed test build** workflow builds signed installers from a branch without releasing.
 - Never sign or publish macOS builds locally. See `documentation/auto-updates.md`.
 
-## Commit & Pull Request Guidelines
-- Follow the conventional-commit verbs seen in history (`feat:`, `refactor:`, `docs:`). Scope optional but encouraged (e.g., `feat(server): add failure dedupe`).
-- Each PR should describe behavior changes, list affected commands, reference issue IDs, and include UI screenshots or terminal output when touching dashboard or CLI surfaces.
-- Require green `npm test` (and `npm run test:coverage` when logic-heavy) before requesting review; mention any manual flows executed (login setup, scheduler dry-runs).
+## Commits and PRs
 
-## Security & Configuration Tips
-- Never commit secrets or `user_data/`; populate `.env` locally and document required keys inside `documentation/` instead of code comments.
-- When editing `schedule.json`, `settings.json`, or `failures.json`, validate via the UI afterward to ensure the parser accepts the schema.
-- Electron security settings: `nodeIntegration: false`, `contextIsolation: true`, `sandbox: true`. External URLs open in system browser, not Electron window.
+- Conventional commits, scope encouraged: `feat(server): add failure dedupe`.
+- PRs describe behavior changes and affected commands, and include screenshots or terminal output for UI/CLI changes. Mention manual flows you ran (login setup, scheduler dry runs) and the test commands above.
+- Never commit secrets, `.env`, `user_data/` or `tasks/private/`. Document required env keys in `documentation/`.
