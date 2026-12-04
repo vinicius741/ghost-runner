@@ -1,11 +1,5 @@
-/**
- * Tests for SettingsManager component.
- *
- * The HTTP layer is mocked at the apiClient module level so these tests
- * exercise component behavior without coupling to axios adapter internals.
- *
- * @module components/dashboard/SettingsManager.test
- */
+// The HTTP layer is mocked at the apiClient module level so these tests
+// exercise component behavior without coupling to axios adapter internals.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
@@ -46,7 +40,6 @@ describe('SettingsManager', () => {
   it('should render settings form', async () => {
     render(<SettingsManager {...defaultProps} />);
 
-    // Should show geolocation inputs
     expect(screen.getByLabelText(/latitude/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/longitude/i)).toBeInTheDocument();
   });
@@ -80,12 +73,10 @@ describe('SettingsManager', () => {
   it('should call onSettingsSaved after successful save', async () => {
     render(<SettingsManager {...defaultProps} />);
 
-    // Wait for initial load
     await waitFor(() => {
       expect(mockGet).toHaveBeenCalled();
     });
 
-    // Find and click save button
     const saveButton = screen.getByRole('button', { name: /save/i });
     fireEvent.click(saveButton);
 
@@ -102,7 +93,6 @@ describe('SettingsManager', () => {
   it('should display headless toggle', async () => {
     render(<SettingsManager {...defaultProps} />);
 
-    // Wait for settings to load
     await waitFor(() => {
       expect(mockGet).toHaveBeenCalledWith('/api/settings');
     });

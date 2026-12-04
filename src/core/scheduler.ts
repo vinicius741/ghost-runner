@@ -12,9 +12,6 @@ initializeRuntimeStorage();
 
 let caffeinateProcess: ChildProcess | null = null;
 
-/**
- * Logs a message with a timestamp to the console and a file.
- */
 function log(message: string): void {
   const timestamp = new Date().toISOString();
   const formattedMessage = `[${timestamp}] ${message}`;
@@ -22,9 +19,7 @@ function log(message: string): void {
   fs.appendFileSync(LOG_FILE, formattedMessage + '\n');
 }
 
-/**
- * Starts the 'caffeinate' command to prevent the system from sleeping.
- */
+/** Keeps macOS awake while any scheduled run is still pending. */
 function startCaffeinate(): void {
   if (caffeinateProcess) return;
 
@@ -42,16 +37,14 @@ function startCaffeinate(): void {
   caffeinateProcess.unref();
 }
 
-/**
- * Stops the 'caffeinate' command.
- */
 function stopCaffeinate(): void {
   if (!caffeinateProcess) return;
 
   log('Stopping caffeinate...');
   try {
     if (caffeinateProcess.pid) {
-      process.kill(-caffeinateProcess.pid); // Kill the process group if detached
+      // Negative pid signals the whole group: caffeinate was spawned detached.
+      process.kill(-caffeinateProcess.pid);
     }
   } catch (e) {
     if (caffeinateProcess) {
@@ -61,16 +54,14 @@ function stopCaffeinate(): void {
   caffeinateProcess = null;
 }
 
-/**
- * Checks if there are any tasks left to be executed.
- */
 function hasTasksLeft(): boolean {
   if (!fs.existsSync(CONFIG_FILE)) return false;
   try {
     const scheduleConfig: ScheduleItem[] = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
     const now = new Date();
     return scheduleConfig.some(item => {
-      if (item.cron) return true; // Cron tasks are always "left" as they repeat
+      // Cron items repeat, so they always count as pending.
+      if (item.cron) return true;
       if (item.executeAt) {
         const executeTime = new Date(item.executeAt);
         return executeTime > now;
@@ -84,9 +75,6 @@ function hasTasksLeft(): boolean {
   }
 }
 
-/**
- * Re-evaluates if caffeinate should still be running.
- */
 function updateCaffeinateStatus(): void {
   if (hasTasksLeft()) {
     startCaffeinate();
@@ -95,12 +83,9 @@ function updateCaffeinateStatus(): void {
   }
 }
 
-/**
- * Executes a specific task by spawning a child process running tsx on index.ts
- */
 function runTask(taskName: string): Promise<void> {
   return new Promise((resolve) => {
-    // Validate task name for security
+    // Rejects path traversal before the name reaches a spawn argument.
     const validationResult = validateTaskName(taskName);
     if (!validationResult.valid) {
       log(`Invalid task name '${taskName}': ${validationResult.error}. Skipping execution.`);
@@ -128,8 +113,8 @@ function runTask(taskName: string): Promise<void> {
     const spawnCwd = APP_ROOT.endsWith('.asar') ? path.dirname(APP_ROOT) : APP_ROOT;
 
     const child = spawn(command, args, {
-      cwd: spawnCwd, // Run from app directory, not inside asar
-      stdio: 'inherit', // Pipe output so we see it in the main console
+      cwd: spawnCwd, // Must not be inside the read-only ASAR archive.
+      stdio: 'inherit',
       shell: command === 'pnpx',
       env: command === process.execPath && process.versions.electron
         ? { ...process.env, ELECTRON_RUN_AS_NODE: '1' }
@@ -175,7 +160,6 @@ function startScheduler(): void {
 
   log(`Loaded ${scheduleConfig.length} tasks from schedule.json`);
 
-  // Initial status update
   updateCaffeinateStatus();
 
   scheduleConfig.forEach((item) => {
@@ -187,7 +171,6 @@ function startScheduler(): void {
     }
 
     if (cronExpression) {
-      // Handle Cron Schedule
       if (!cron.validate(cronExpression)) {
         log(`Invalid cron expression for task '${task}': ${cronExpression}`);
         return;
@@ -206,7 +189,6 @@ function startScheduler(): void {
       });
 
     } else if (executeAt) {
-      // Handle One-time Schedule
       const executeTime = new Date(executeAt);
       const now = new Date();
       const delay = executeTime.getTime() - now.getTime();
@@ -225,7 +207,6 @@ function startScheduler(): void {
       setTimeout(async () => {
         try {
           await runTask(task);
-          // Remove from schedule.json
           try {
             const currentConfig: ScheduleItem[] = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
             const newConfig = currentConfig.filter(t => t.task !== task || t.executeAt !== executeAt);

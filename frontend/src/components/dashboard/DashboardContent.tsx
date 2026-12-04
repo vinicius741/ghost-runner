@@ -8,10 +8,7 @@ import { OverviewPage } from '@/components/pages/OverviewPage';
 import { TasksPage } from '@/components/pages/TasksPage';
 import { DataPage, FailuresPage, LogsPage, SettingsPage } from '@/components/pages/SimplePages';
 
-/**
- * App shell: sidebar navigation plus the active page. Pages read state
- * straight from DashboardContext.
- */
+/** Sidebar plus the active page; pages read state from DashboardContext. */
 export function DashboardContent() {
   const [page, setPage] = useState<PageId>(getStoredPage);
   const [recordOpen, setRecordOpen] = useState(false);

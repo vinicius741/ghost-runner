@@ -2,12 +2,10 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 
-// Cleanup after each test
 afterEach(() => {
   cleanup()
 })
 
-// Mock window.matchMedia
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: vi.fn().mockImplementation(query => ({
@@ -22,7 +20,6 @@ Object.defineProperty(window, 'matchMedia', {
   })),
 })
 
-// Mock IntersectionObserver
 globalThis.IntersectionObserver = class IntersectionObserver {
   constructor() {}
   disconnect() {}
@@ -33,7 +30,6 @@ globalThis.IntersectionObserver = class IntersectionObserver {
   unobserve() {}
 } as unknown as typeof IntersectionObserver
 
-// Mock ResizeObserver
 globalThis.ResizeObserver = class ResizeObserver {
   constructor() {}
   disconnect() {}

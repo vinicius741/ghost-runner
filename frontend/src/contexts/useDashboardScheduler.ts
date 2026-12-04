@@ -4,9 +4,6 @@ import { getSocket } from './dashboardSocket';
 import type { LogType } from './useDashboardLogs';
 import { apiClient } from '@/lib/apiClient';
 
-/**
- * Hook to manage cron schedule configurations and scheduler system state.
- */
 export function useDashboardScheduler(addLog: (message: string, type?: LogType) => void) {
   const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
   const [schedulerStatus, setSchedulerStatus] = useState(false);
@@ -76,7 +73,6 @@ export function useDashboardScheduler(addLog: (message: string, type?: LogType) 
     await saveScheduleToServer(newSchedule);
   }, [schedule, saveScheduleToServer]);
 
-  // Set up socket listeners and initial fetches
   useEffect(() => {
     fetchSchedule();
     fetchSchedulerStatus();

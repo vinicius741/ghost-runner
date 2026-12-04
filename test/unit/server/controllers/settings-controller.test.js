@@ -1,12 +1,4 @@
-/**
- * Unit tests for the settings controller save endpoint.
- *
- * Verifies that partial settings payloads (like the geolocation auto-save
- * triggered by "Use Current Location") are merged with the stored settings
- * file instead of replacing it wholesale.
- *
- * Keep this file CommonJS so `pnpm test` runs it with the current Node test runner.
- */
+// Stays CommonJS: `pnpm test` runs it with the current Node test runner config.
 
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');

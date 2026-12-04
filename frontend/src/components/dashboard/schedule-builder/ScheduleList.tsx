@@ -15,7 +15,6 @@ interface ScheduleListProps {
   className?: string;
 }
 
-/** Active schedules, soonest first. Deleting asks for confirmation. */
 export function ScheduleList({ schedule, onDeleteSchedule, className }: ScheduleListProps) {
   // Hold the entry itself, not its index: the list can change (e.g. a
   // one-time run completes) while the confirmation is open.

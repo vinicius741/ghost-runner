@@ -1,21 +1,11 @@
-/**
- * Unit tests for FailureRepository.
- *
- * Tests failure recording, deduplication, and management.
- *
- * @module test/unit/repositories/FailureRepository.test
- */
-
 import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert';
 import { FailureRepository } from '../../../src/server/repositories/FailureRepository';
 import * as fs from 'fs/promises';
 
-// Mock fs/promises
 const mockReadFile = mock.fn<() => Promise<string>>();
 const mockWriteFile = mock.fn<() => Promise<void>>();
 
-// Replace fs functions with mocks
 const originalReadFile = fs.readFile;
 const originalWriteFile = fs.writeFile;
 
@@ -24,20 +14,16 @@ describe('FailureRepository', () => {
   const testFilePath = '/test/failures.json';
 
   beforeEach(() => {
-    // Reset mocks
     mockReadFile.mock.resetCalls();
     mockWriteFile.mock.resetCalls();
 
-    // Create repository with test file path
     repository = new FailureRepository(testFilePath);
 
-    // Replace fs functions
     (fs as unknown as Record<string, unknown>).readFile = mockReadFile;
     (fs as unknown as Record<string, unknown>).writeFile = mockWriteFile;
   });
 
   afterEach(() => {
-    // Restore original functions
     (fs as unknown as Record<string, unknown>).readFile = originalReadFile;
     (fs as unknown as Record<string, unknown>).writeFile = originalWriteFile;
   });
@@ -229,7 +215,6 @@ describe('FailureRepository', () => {
     it('should clear all failures', async () => {
       await repository.clear();
 
-      // Verify writeFile was called with empty array
       assert.strictEqual(mockWriteFile.mock.callCount(), 1);
     });
   });

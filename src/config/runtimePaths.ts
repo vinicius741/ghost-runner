@@ -71,6 +71,15 @@ function ensureJsonFile(filePath: string, fallbackValue: unknown): void {
   fs.writeFileSync(filePath, JSON.stringify(fallbackValue, null, 2));
 }
 
+/** First run: starts from the bundled state file when there is one, otherwise from `fallbackValue`. Never overwrites an existing file. */
+function seedStateFile(targetPath: string, bundledPath: string, fallbackValue: unknown): void {
+  if (!fs.existsSync(targetPath) && fs.existsSync(bundledPath)) {
+    fs.copyFileSync(bundledPath, targetPath);
+  } else {
+    ensureJsonFile(targetPath, fallbackValue);
+  }
+}
+
 function ensureTextFile(filePath: string, fallbackContent: string): void {
   if (fs.existsSync(filePath)) {
     return;
@@ -98,18 +107,14 @@ export const FRONTEND_DIST_DIR = path.join(APP_ROOT, 'frontend', 'dist');
 export const SERVER_PUBLIC_DIR = path.join(APP_ROOT, 'src', 'server', 'public');
 
 /**
- * Resolves frontend dist directory, accounting for ASAR unpacking.
- * With asarUnpack, frontend files are in app.asar.unpacked instead of app.asar.
- * Express.static has issues serving files from the virtual ASAR filesystem,
- * so we need to point to the unpacked location in production Electron builds.
+ * Express.static cannot serve from the virtual ASAR filesystem, so production
+ * Electron builds must point at the asarUnpack copy of the frontend.
  */
 export function getFrontendDistDir(appRoot: string = APP_ROOT): string {
-  // In non-Electron environments, use the standard path
   if (!process.versions.electron) {
     return path.join(appRoot, 'frontend', 'dist');
   }
 
-  // Check unpacked path first (production with asarUnpack)
   const unpackedRoot = appRoot.replace('app.asar', 'app.asar.unpacked');
   const unpackedFrontend = path.join(unpackedRoot, 'frontend', 'dist');
 
@@ -117,7 +122,6 @@ export function getFrontendDistDir(appRoot: string = APP_ROOT): string {
     return unpackedFrontend;
   }
 
-  // Fallback to standard path (development or if unpacking didn't occur)
   return path.join(appRoot, 'frontend', 'dist');
 }
 
@@ -129,10 +133,7 @@ export const BUNDLED_INFO_GATHERING_FILE = path.join(APP_ROOT, 'info-gathering.j
 
 export type TaskRootSearchOrder = 'writable-first' | 'bundled-first';
 
-/**
- * Returns unique task roots in the requested precedence order.
- * When both directories resolve to the same path, returns a single entry.
- */
+/** Unique task roots in precedence order. In development the writable and bundled directories are the same, so there is a single root. */
 export function getTaskRoots(
   writableTasksDir: string = TASKS_DIR,
   bundledTasksDir: string = BUNDLED_TASKS_DIR,
@@ -152,9 +153,6 @@ export function getTaskRoots(
 
 let initialized = false;
 
-/**
- * Determines whether runtime should execute compiled JavaScript entrypoints.
- */
 export function shouldUseCompiledEntry(compiledPath: string): boolean {
   if (!fs.existsSync(compiledPath)) {
     return false;
@@ -185,29 +183,10 @@ export function initializeRuntimeStorage(): void {
   copyMissingFiles(path.join(BUNDLED_TASKS_DIR, 'public'), path.join(TASKS_DIR, 'public'));
   copyMissingFiles(path.join(BUNDLED_TASKS_DIR, 'private'), path.join(TASKS_DIR, 'private'));
 
-  if (!fs.existsSync(SETTINGS_FILE) && fs.existsSync(BUNDLED_SETTINGS_FILE)) {
-    fs.copyFileSync(BUNDLED_SETTINGS_FILE, SETTINGS_FILE);
-  } else {
-    ensureJsonFile(SETTINGS_FILE, DEFAULT_SETTINGS);
-  }
-
-  if (!fs.existsSync(SCHEDULE_FILE) && fs.existsSync(BUNDLED_SCHEDULE_FILE)) {
-    fs.copyFileSync(BUNDLED_SCHEDULE_FILE, SCHEDULE_FILE);
-  } else {
-    ensureJsonFile(SCHEDULE_FILE, []);
-  }
-
-  if (!fs.existsSync(FAILURES_FILE) && fs.existsSync(BUNDLED_FAILURES_FILE)) {
-    fs.copyFileSync(BUNDLED_FAILURES_FILE, FAILURES_FILE);
-  } else {
-    ensureJsonFile(FAILURES_FILE, []);
-  }
-
-  if (!fs.existsSync(INFO_GATHERING_FILE) && fs.existsSync(BUNDLED_INFO_GATHERING_FILE)) {
-    fs.copyFileSync(BUNDLED_INFO_GATHERING_FILE, INFO_GATHERING_FILE);
-  } else {
-    ensureJsonFile(INFO_GATHERING_FILE, DEFAULT_INFO_GATHERING);
-  }
+  seedStateFile(SETTINGS_FILE, BUNDLED_SETTINGS_FILE, DEFAULT_SETTINGS);
+  seedStateFile(SCHEDULE_FILE, BUNDLED_SCHEDULE_FILE, []);
+  seedStateFile(FAILURES_FILE, BUNDLED_FAILURES_FILE, []);
+  seedStateFile(INFO_GATHERING_FILE, BUNDLED_INFO_GATHERING_FILE, DEFAULT_INFO_GATHERING);
 
   ensureTextFile(LOG_FILE, '');
 

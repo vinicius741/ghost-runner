@@ -17,7 +17,6 @@ import logsRoutes from './routes/logs';
 import failuresRoutes from './routes/failures';
 import infoGatheringRoutes from './routes/infoGathering';
 
-// Port search limit - maximum number of ports to try
 const MAX_PORT_ATTEMPTS = 100;
 const ioRegistry = new Set<Server<ClientToServerEvents, ServerToClientEvents>>();
 let processHandlersRegistered = false;
@@ -35,7 +34,6 @@ export interface GhostServer {
   getPort: () => number | null;
 }
 
-// Type guard for Node.js ErrnoException
 function isErrnoException(err: unknown): err is NodeJS.ErrnoException {
   return err instanceof Error && 'code' in err;
 }
@@ -96,20 +94,18 @@ export function createGhostServer(options: CreateGhostServerOptions = {}): Ghost
   ioRegistry.add(io);
   registerGlobalProcessHandlers();
 
-  // Share io instance with controllers
   app.set('io', io);
 
   // Serve frontend assets from a single source to avoid stale mixed bundles.
   const frontendAssetsDir = resolveFrontendAssetsDir();
   if (frontendAssetsDir) {
     app.use(express.static(frontendAssetsDir));
-    // Serve index.html for SPA routing (using middleware instead of app.get for Express 5.x compatibility)
+    // Middleware rather than app.get('*'), which Express 5 no longer matches the same way.
     app.use((req: Request, res: Response, next: NextFunction) => {
-      // Don't intercept API routes or socket.io transport requests
       if (req.path.startsWith('/api') || req.path.startsWith('/socket.io')) {
         return next();
       }
-      // Send index.html for non-API routes that don't match static files
+      // Paths with an extension are asset requests that missed the static files.
       if (!req.path.includes('.')) {
         res.sendFile(path.join(frontendAssetsDir, 'index.html'));
       } else {
@@ -129,7 +125,6 @@ export function createGhostServer(options: CreateGhostServerOptions = {}): Ghost
     res.status(200).json({ status: 'ok' });
   });
 
-  // Initialize settings file if it doesn't exist
   if (!fs.existsSync(SETTINGS_FILE)) {
     fs.writeFileSync(SETTINGS_FILE, JSON.stringify({
       geolocation: { latitude: -23.55052, longitude: -46.633308 },
@@ -138,10 +133,7 @@ export function createGhostServer(options: CreateGhostServerOptions = {}): Ghost
     }, null, 2));
   }
 
-  /**
-   * Emit the latest schedule to connected clients.
-   * This keeps UI schedule state in sync when external processes mutate schedule.json.
-   */
+  // External processes can mutate schedule.json, so clients are re-sent the latest copy.
   async function emitScheduleUpdate(retryCount = 0): Promise<void> {
     try {
       const data = await fs.promises.readFile(SCHEDULE_FILE, 'utf8');
@@ -167,9 +159,6 @@ export function createGhostServer(options: CreateGhostServerOptions = {}): Ghost
     }
   }
 
-  /**
-   * Watch schedule.json and broadcast updates over Socket.io.
-   */
   function watchScheduleFile(): void {
     fs.watchFile(SCHEDULE_FILE, { interval: 500 }, (current, previous) => {
       if (current.mtimeMs === previous.mtimeMs) {
@@ -195,7 +184,6 @@ export function createGhostServer(options: CreateGhostServerOptions = {}): Ghost
     fs.unwatchFile(SCHEDULE_FILE);
   }
 
-  // --- API Routes ---
   app.use('/api', tasksRoutes);
   app.use('/api', schedulerRoutes);
   app.use('/api', settingsRoutes);
@@ -203,8 +191,6 @@ export function createGhostServer(options: CreateGhostServerOptions = {}): Ghost
   app.use('/api', failuresRoutes);
   app.use('/api', infoGatheringRoutes);
 
-  // --- Error Handling ---
-  // 404 handler for unmatched API routes
   app.use('/api', notFoundHandler);
 
   // Global error handler (must be last)

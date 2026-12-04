@@ -1,52 +1,25 @@
-/**
- * Generic API Hook for Ghost Runner Frontend using Axios under the hood
- */
-
 import { useState, useCallback, useRef } from 'react';
 import axios from 'axios';
 import { apiClient } from '@/lib/apiClient';
 
-/**
- * Return type for the useApi hook.
- * Provides a generic API client with loading, error, and data states.
- */
 export interface UseApiResult<TData> {
-  /** Fetch data from an API endpoint */
   fetch: (url: string, init?: RequestInit) => Promise<TData>;
-  /** Current data state */
   data: TData | null;
-  /** Loading state */
   loading: boolean;
-  /** Error state */
   error: Error | null;
-  /** Abort the current request */
   abort: () => void;
-  /** Reset state to initial values */
   reset: () => void;
 }
 
-/**
- * Options for configuring the useApi hook behavior.
- */
 export interface UseApiOptions<TData = unknown> {
-  /** Abort request timeout in milliseconds (default: 30000) */
   timeout?: number;
-  /** Custom headers to include with every request */
   headers?: Record<string, string>;
-  /** Callback called on successful fetch */
   onSuccess?: (data: TData) => void;
-  /** Callback called on fetch error */
   onError?: (error: Error) => void;
 }
 
-/**
- * Default timeout for API requests (30 seconds).
- */
 const DEFAULT_TIMEOUT = 30000;
 
-/**
- * Generic API hook with loading, error, and data states.
- */
 export function useApi<TData = unknown>(options: UseApiOptions<TData> = {}): UseApiResult<TData> {
   const { timeout = DEFAULT_TIMEOUT, headers = {}, onSuccess, onError } = options;
 
@@ -55,9 +28,6 @@ export function useApi<TData = unknown>(options: UseApiOptions<TData> = {}): Use
   const [error, setError] = useState<Error | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  /**
-   * Reset all state to initial values.
-   */
   const reset = useCallback(() => {
     setData(null);
     setLoading(false);
@@ -68,17 +38,12 @@ export function useApi<TData = unknown>(options: UseApiOptions<TData> = {}): Use
     }
   }, []);
 
-  /**
-   * Fetch data from an API endpoint with automatic timeout and abort support.
-   */
   const fetch = useCallback(
     async (url: string, init: RequestInit = {}): Promise<TData> => {
-      // Abort any existing request
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
       }
 
-      // Create new abort controller for this request
       const abortController = new AbortController();
       abortControllerRef.current = abortController;
 
@@ -100,7 +65,6 @@ export function useApi<TData = unknown>(options: UseApiOptions<TData> = {}): Use
 
         const responseData = response.data;
 
-        // Handle API error responses
         if (
           typeof responseData === 'object' &&
           responseData !== null &&
@@ -109,7 +73,6 @@ export function useApi<TData = unknown>(options: UseApiOptions<TData> = {}): Use
           throw new Error((responseData as { error: string }).error);
         }
 
-        // Extract data if wrapped in response object
         const extractedData =
           typeof responseData === 'object' &&
           responseData !== null &&
@@ -124,7 +87,6 @@ export function useApi<TData = unknown>(options: UseApiOptions<TData> = {}): Use
       } catch (err) {
         setLoading(false);
 
-        // Handle abort/cancel errors
         if (axios.isCancel(err)) {
           const error = new Error('Request cancelled');
           setError(error);
@@ -132,7 +94,6 @@ export function useApi<TData = unknown>(options: UseApiOptions<TData> = {}): Use
           throw error;
         }
 
-        // Handle other errors
         const error =
           err instanceof Error ? err : new Error('An unknown error occurred');
         setError(error);
@@ -145,9 +106,6 @@ export function useApi<TData = unknown>(options: UseApiOptions<TData> = {}): Use
     [timeout, headers, onSuccess, onError]
   );
 
-  /**
-   * Abort the current request.
-   */
   const abort = useCallback(() => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -159,10 +117,6 @@ export function useApi<TData = unknown>(options: UseApiOptions<TData> = {}): Use
   return { fetch, data, loading, error, abort, reset };
 }
 
-/**
- * Hook for making GET requests.
- * Convenience wrapper around useApi.
- */
 export function useGet<TData = unknown>(
   url: string,
   options: UseApiOptions<TData> = {}
@@ -176,10 +130,6 @@ export function useGet<TData = unknown>(
   return { ...api, fetch: refetch, refetch };
 }
 
-/**
- * Hook for making POST requests.
- * Convenience wrapper around useApi.
- */
 export function usePost<TData = unknown, TBody = unknown>(
   url: string,
   options: UseApiOptions<TData> = {}

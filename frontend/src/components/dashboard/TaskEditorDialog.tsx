@@ -30,13 +30,8 @@ function formatSourceOrigin(sourceOrigin: TaskSource['sourceOrigin']): string {
   return sourceOrigin === 'writable' ? 'writable file' : 'bundled file';
 }
 
-// `react-simple-code-editor` ships a CommonJS build (`exports.default = Editor`).
-// Vite's dependency pre-bundling wraps it so a default ESM import resolves to
-// the CJS exports object (`{ default: Editor }`) instead of the component
-// itself. Normalize the shape by unwrapping nested `.default` properties so the
-// real component is used. Without this, React throws "Element type is invalid:
-// ... got: object" when the editor renders, which unmounts the dialog and
-// leaves only the dark overlay (the reported black screen).
+// The CJS build of react-simple-code-editor can arrive wrapped as `{ default: Editor }`.
+// Rendering that object throws "Element type is invalid" and blanks the dialog, so unwrap it.
 function resolveEditor<T>(source: unknown): T {
   let current: unknown = source;
   for (let depth = 0; depth < 2 && current && typeof current === 'object' && 'default' in current; depth += 1) {

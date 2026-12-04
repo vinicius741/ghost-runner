@@ -4,9 +4,6 @@ import { getSocket } from './dashboardSocket';
 import type { LogType } from './useDashboardLogs';
 import { apiClient } from '@/lib/apiClient';
 
-/**
- * Hook to manage background scraping/info gathering states, results, and operations.
- */
 export function useDashboardInfoGathering(addLog: (message: string, type?: LogType) => void) {
   const [infoGatheringResults, setInfoGatheringResults] = useState<InfoGatheringResult[]>([]);
   const [refreshingInfoGatheringTasks, setRefreshingInfoGatheringTasks] = useState<string[]>([]);
@@ -54,7 +51,6 @@ export function useDashboardInfoGathering(addLog: (message: string, type?: LogTy
     }
   }, [addLog]);
 
-  // Set up socket event listeners and initial fetch
   useEffect(() => {
     fetchInfoGathering();
 

@@ -1,8 +1,3 @@
-/**
- * Failures panel: task failures grouped by task, filterable by error type,
- * with a details dialog that produces a repair prompt.
- */
-
 import { useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import type { FailureRecord } from '@/types';

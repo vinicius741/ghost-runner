@@ -34,7 +34,6 @@ function isPageId(value: string | null): value is PageId {
 export function getStoredPage(): PageId {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    // Schedule was merged into Tasks.
     if (stored === 'schedule') return 'tasks';
     return isPageId(stored) ? stored : 'overview';
   } catch {

@@ -1,17 +1,3 @@
-/**
- * Tasks controller - handles HTTP requests for task management.
- *
- * This controller has been refactored to use the service layer pattern:
- * - TaskRepository handles task file discovery
- * - TaskExecutionService orchestrates task execution workflow
- * - TaskRunner manages child process lifecycle
- * - FailureRepository handles failure persistence
- *
- * The controller is now a thin HTTP layer that delegates to services.
- *
- * @module server/controllers/tasks
- */
-
 import { Request, Response } from 'express';
 import vm from 'vm';
 import path from 'path';
@@ -41,17 +27,11 @@ function getTaskSaveType(taskType: TaskType): TaskSourceSaveType {
   return 'public';
 }
 
-/**
- * Controller function: GET /api/tasks
- *
- * Returns a list of all available tasks from public and private directories.
- * Tasks are returned with priority: private > public > root.
- */
+// Private tasks shadow public ones, which shadow root tasks, when names collide.
 export const getTasks = async (req: Request, res: Response): Promise<void> => {
   try {
     const tasks = await taskRepository.findAll();
 
-    // Transform to simple format for API response
     const taskList = tasks.map(({ name, type }) => ({ name, type }));
 
     res.json({ tasks: taskList });
@@ -61,11 +41,6 @@ export const getTasks = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
-/**
- * Controller function: GET /api/tasks/:taskName/source
- *
- * Returns source content and save metadata for a specific task.
- */
 export const getTaskSource = async (req: Request, res: Response): Promise<void> => {
   const taskNameParam = req.params.taskName;
   const taskName = Array.isArray(taskNameParam) ? taskNameParam[0] : taskNameParam;
@@ -98,12 +73,6 @@ export const getTaskSource = async (req: Request, res: Response): Promise<void> 
   }
 };
 
-/**
- * Controller function: POST /api/tasks/run
- *
- * Executes a task by spawning a child process.
- * Emits real-time updates via Socket.io.
- */
 export const runTask = async (req: Request, res: Response): Promise<void> => {
   const io = req.app.get('io') as Server;
   const { taskName } = req.body;
@@ -127,11 +96,6 @@ export const runTask = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
-/**
- * Controller function: POST /api/record
- *
- * Launches the Playwright Codegen recorder for recording new tasks.
- */
 export const recordTask = (req: Request, res: Response): void => {
   const io = req.app.get('io') as Server;
   const { taskName, type } = req.body;
@@ -144,11 +108,6 @@ export const recordTask = (req: Request, res: Response): void => {
   }
 };
 
-/**
- * Controller function: POST /api/setup-login
- *
- * Launches a browser for manual login session setup.
- */
 export const setupLogin = (req: Request, res: Response): void => {
   const io = req.app.get('io') as Server;
 
@@ -160,11 +119,6 @@ export const setupLogin = (req: Request, res: Response): void => {
   }
 };
 
-/**
- * Controller function: POST /api/upload-task
- *
- * Saves a task file sent from the UI to tasks/public or tasks/private.
- */
 export const uploadTask = async (req: Request, res: Response): Promise<void> => {
   const io = req.app.get('io') as Server;
   const { taskName, type, content } = req.body as {
@@ -175,7 +129,7 @@ export const uploadTask = async (req: Request, res: Response): Promise<void> => 
 
   try {
     try {
-      // Syntax-only validation to catch malformed uploads early.
+      // vm.Script compiles without running, so malformed uploads are rejected before they are saved.
       new vm.Script(content, { filename: `${taskName}.js` });
     } catch (syntaxError) {
       const message = syntaxError instanceof Error ? syntaxError.message : 'Invalid JavaScript content.';

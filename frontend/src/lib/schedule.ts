@@ -3,10 +3,7 @@ import type { ScheduleItem } from '@shared/types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/**
- * Turn a schedule entry into a short human sentence. Falls back to the raw
- * cron expression for patterns the builder does not produce.
- */
+// Falls back to the raw cron expression for patterns the builder does not produce.
 export function describeSchedule(item: ScheduleItem): string {
   if (item.executeAt) {
     const date = new Date(item.executeAt);
@@ -58,7 +55,6 @@ export function getNextRun(item: ScheduleItem, from: Date = new Date()): Date | 
   }
 }
 
-/** "Today 14:05", "Tomorrow 09:00", or "Mon 3 Feb 09:00". */
 export function formatDayTime(date: Date, now: Date = new Date()): string {
   const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();

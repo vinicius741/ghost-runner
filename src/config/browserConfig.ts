@@ -18,10 +18,6 @@ chromiumExtra.use(stealth());
 const PROFILE_IN_USE_PATTERN =
   /opening in existing browser session|already in use|profile appears to be in use|ProcessSingleton/i;
 
-/**
- * Detects launch errors caused by another Chromium instance holding the profile.
- * Exported for reuse and unit testing.
- */
 export function isProfileInUseError(error: Error): boolean {
   return PROFILE_IN_USE_PATTERN.test(error.message);
 }
@@ -30,9 +26,14 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+const EXEC_TIMEOUT_MS = 5000;
+const SIGTERM_GRACE_MS = 5000;
+const SHUTDOWN_POLL_MS = 250;
+const SIGKILL_SETTLE_MS = 500;
+
 function execFileAsync(command: string, args: string[]): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
-    execFile(command, args, { timeout: 5000 }, (error, stdout, stderr) => {
+    execFile(command, args, { timeout: EXEC_TIMEOUT_MS }, (error, stdout, stderr) => {
       if (error) {
         reject(error);
       } else {
@@ -118,10 +119,10 @@ export async function terminateStaleBrowserProcesses(profileDir: string): Promis
     }
   }
 
-  // Give Chrome a moment to flush the profile before escalating.
-  const deadline = Date.now() + 5000;
+  // Chrome needs a moment to flush the profile before SIGKILL is justified.
+  const deadline = Date.now() + SIGTERM_GRACE_MS;
   while (Date.now() < deadline && pids.some((pid) => isProcessAlive(pid))) {
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await new Promise((resolve) => setTimeout(resolve, SHUTDOWN_POLL_MS));
   }
 
   const survivors = pids.filter((pid) => isProcessAlive(pid));
@@ -134,7 +135,7 @@ export async function terminateStaleBrowserProcesses(profileDir: string): Promis
         // Already gone — nothing to do
       }
     }
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, SIGKILL_SETTLE_MS));
   }
 
   return pids.length;
@@ -153,20 +154,11 @@ interface Settings {
   executablePath?: string;
 }
 
-/**
- * Gets or creates the profile directory for browser sessions.
- * Creates a new profile under user_data/profiles/ if not specified in settings.
- *
- * Error handling:
- * - Falls back to base user_data directory if profile creation fails
- * - Logs detailed error messages for debugging
- * - Handles permission errors gracefully
- */
+/** Falls back to the base user_data directory when a profile directory cannot be created. */
 function getOrCreateProfileDir(settings: Settings): string {
   const baseUserDataDir = USER_DATA_DIR;
   const profilesDir = path.join(baseUserDataDir, 'profiles');
 
-  // If profileDir is specified in settings and exists, use it
   if (settings.profileDir) {
     const specifiedProfile = path.isAbsolute(settings.profileDir)
       ? settings.profileDir
@@ -174,7 +166,6 @@ function getOrCreateProfileDir(settings: Settings): string {
 
     if (fs.existsSync(specifiedProfile)) {
       try {
-        // Verify directory is accessible by checking stats
         const stats = fs.statSync(specifiedProfile);
         if (!stats.isDirectory()) {
           console.warn(`Specified profile path is not a directory: ${specifiedProfile}, creating new profile...`);
@@ -192,7 +183,6 @@ function getOrCreateProfileDir(settings: Settings): string {
     }
   }
 
-  // Create profiles directory if it doesn't exist
   try {
     if (!fs.existsSync(profilesDir)) {
       fs.mkdirSync(profilesDir, { recursive: true });
@@ -202,11 +192,9 @@ function getOrCreateProfileDir(settings: Settings): string {
     const error = err as Error;
     console.error(`Failed to create profiles directory '${profilesDir}': ${error.message}`);
     console.error('Falling back to base user_data directory');
-    // Fallback: return base directory if profiles dir cannot be created
     return baseUserDataDir;
   }
 
-  // Create a new profile with timestamp
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
   const newProfileDir = path.join(profilesDir, `profile-${timestamp}`);
 
@@ -218,15 +206,11 @@ function getOrCreateProfileDir(settings: Settings): string {
     const error = err as Error;
     console.error(`Failed to create profile directory '${newProfileDir}': ${error.message}`);
     console.error('Falling back to base user_data directory');
-    // Fallback: return base directory if profile creation fails
     return baseUserDataDir;
   }
 }
 
-/**
- * Resolves the Chrome executable path.
- * Uses system Chrome via channel if not explicitly specified.
- */
+/** An explicit executable path wins when it exists; otherwise Playwright resolves the channel. */
 async function resolveChromeExecutable(channel?: string, executablePath?: string): Promise<string | undefined> {
   if (executablePath) {
     if (fs.existsSync(executablePath)) {
@@ -235,19 +219,14 @@ async function resolveChromeExecutable(channel?: string, executablePath?: string
     console.warn(`Specified executable path not found: ${executablePath}, falling back to channel`);
   }
 
-  // Use channel to find system Chrome
   if (channel === 'chrome' || !channel) {
     // Playwright will resolve this automatically when we use channel: 'chrome'
-    return undefined; // Let Playwright resolve it
+    return undefined;
   }
 
   return undefined;
 }
 
-/**
- * Launches a persistent browser context using system Chrome.
- * This handles the persistent user data directory and stealth configurations.
- */
 const launchBrowser = async (): Promise<BrowserContext> => {
   initializeRuntimeStorage();
   const settingsFile = SETTINGS_FILE;
@@ -256,10 +235,9 @@ const launchBrowser = async (): Promise<BrowserContext> => {
   let settings: Settings = {
     geolocation: { latitude: -23.55052, longitude: -46.633308 }, // Default (São Paulo)
     headless: false,
-    browserChannel: 'chrome', // Default to system Chrome
+    browserChannel: 'chrome',
   };
 
-  // Load settings from file with comprehensive error handling
   try {
     if (fs.existsSync(settingsFile)) {
       try {
@@ -271,7 +249,6 @@ const launchBrowser = async (): Promise<BrowserContext> => {
         const error = parseError as Error;
         console.error(`Failed to parse settings file '${settingsFile}': ${error.message}`);
         console.warn('Using default settings due to parse error');
-        // Continue with default settings
       }
     } else {
       console.log(`Settings file not found at '${settingsFile}', using defaults`);
@@ -280,16 +257,12 @@ const launchBrowser = async (): Promise<BrowserContext> => {
     const error = readError as Error;
     console.error(`Failed to read settings file '${settingsFile}': ${error.message}`);
     console.warn('Using default settings due to read error');
-    // Continue with default settings
   }
 
-  // Get or create profile directory
   const profileDir = getOrCreateProfileDir(settings);
   
-  // Resolve Chrome executable
   const executablePath = await resolveChromeExecutable(settings.browserChannel, settings.executablePath);
 
-  // Update settings with new profile if it was created or doesn't match
   const relativeProfile = path.relative(baseUserDataDir, profileDir);
   const currentProfileInSettings = settings.profileDir 
     ? (path.isAbsolute(settings.profileDir) 
@@ -300,20 +273,17 @@ const launchBrowser = async (): Promise<BrowserContext> => {
   if (!currentProfileInSettings || path.resolve(currentProfileInSettings) !== path.resolve(profileDir)) {
     try {
       settings.profileDir = relativeProfile;
-      
-      // Load existing settings or use defaults
+
       let settingsToWrite: Settings;
       if (fs.existsSync(settingsFile)) {
         try {
           settingsToWrite = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
           settingsToWrite.profileDir = relativeProfile;
         } catch (err) {
-          // If file exists but is corrupted, use current settings
           console.warn('Settings file exists but is corrupted, recreating...');
           settingsToWrite = { ...settings };
         }
       } else {
-        // Create new settings file with defaults and profile directory
         settingsToWrite = {
           geolocation: settings.geolocation,
           headless: settings.headless ?? false,
@@ -322,7 +292,6 @@ const launchBrowser = async (): Promise<BrowserContext> => {
         };
       }
       
-      // Ensure all current settings are preserved
       settingsToWrite = {
         ...settingsToWrite,
         profileDir: relativeProfile,
@@ -332,7 +301,6 @@ const launchBrowser = async (): Promise<BrowserContext> => {
         executablePath: settings.executablePath,
       };
       
-      // Write settings file (create if it doesn't exist)
       fs.writeFileSync(settingsFile, JSON.stringify(settingsToWrite, null, 2));
       console.log(`Updated settings with profile directory: ${relativeProfile}`);
     } catch (err) {
@@ -340,7 +308,6 @@ const launchBrowser = async (): Promise<BrowserContext> => {
     }
   }
 
-  // Diagnostics
   console.log(`Browser Channel: ${settings.browserChannel || 'chrome'}`);
   if (executablePath) {
     console.log(`Chrome Executable: ${executablePath}`);
@@ -355,7 +322,6 @@ const launchBrowser = async (): Promise<BrowserContext> => {
   // Clear stale profile locks from previous unclean shutdowns
   removeStaleLockFiles(profileDir, baseUserDataDir);
 
-  // Verify executable exists if explicitly provided
   if (executablePath && !fs.existsSync(executablePath)) {
     throw new Error(`Chrome executable not found at: ${executablePath}`);
   }
@@ -384,23 +350,20 @@ const launchBrowser = async (): Promise<BrowserContext> => {
         geolocation: settings.geolocation,
       };
 
-      // Only set executablePath if explicitly provided
       if (executablePath) {
         launchOptions.executablePath = executablePath;
-        // Remove channel when using explicit executablePath
         delete launchOptions.channel;
       }
 
       console.log(`Launch attempt ${attempt + 1}/3...`);
       context = await chromium.launchPersistentContext(profileDir, launchOptions);
       console.log('Browser launched successfully!');
-      break; // Success - exit retry loop
+      break;
     } catch (err) {
       lastError = err instanceof Error ? err : new Error(String(err));
       console.log(`Launch attempt ${attempt + 1} failed, retrying...`);
       if (err instanceof Error) {
         console.error(`Error details: ${err.message}`);
-        // Check for common error patterns and provide guidance
         if (err.message.includes('Target page, context or browser has been closed')) {
           console.error('Browser closed unexpectedly. This may indicate:');
           console.error('  - Chrome is already running with this profile');
@@ -421,7 +384,6 @@ const launchBrowser = async (): Promise<BrowserContext> => {
           }
         }
       }
-      // Small delay before retry
       await new Promise(resolve => setTimeout(resolve, 1000));
     }
   }
@@ -441,16 +403,12 @@ const launchBrowser = async (): Promise<BrowserContext> => {
     throw lastError || new Error('Failed to launch browser after multiple attempts');
   }
 
-  // Ensure permissions are granted for all origins in the context
   await context.grantPermissions(['geolocation', 'notifications']);
 
   return context;
 };
 
-/**
- * Gets the current profile directory path from settings.
- * Used by other scripts that need to know the profile location.
- */
+/** Used by other scripts that need the profile location. */
 export function getProfileDir(): string {
   initializeRuntimeStorage();
   const settingsFile = SETTINGS_FILE;
@@ -475,15 +433,12 @@ export function getProfileDir(): string {
     console.warn('Error reading profile directory from settings:', err);
   }
 
-  // Fallback: return base user_data directory
   return baseUserDataDir;
 }
 
 /**
- * Ensures the persistent profile is free for the next task run: terminates any
- * browser process still bound to it and clears leftover lock files. Call after
- * closing a browser context so a Chrome child that outlived context.close()
- * cannot hold the profile singleton and fail every later launch with
+ * Call after closing a browser context. A Chrome child that outlived context.close()
+ * would hold the profile singleton and fail every later launch with
  * "Opening in existing browser session".
  */
 export async function releaseProfileLock(): Promise<void> {

@@ -1,0 +1,21 @@
+diff --git a/src/server/repositories/FailureRepository.ts b/src/server/repositories/FailureRepository.ts
+index 4fb982d..47e01e0 100644
+--- a/src/server/repositories/FailureRepository.ts
++++ b/src/server/repositories/FailureRepository.ts
+@@ -132,7 +132,6 @@ export class FailureRepository {
+   ): Promise<FailureRecord> {
+     const failures = await this.getAll();
+     const now = new Date();
+-    const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
+ 
+     // Check for similar recent failure to deduplicate
+     const existingFailure = failures.find(
+@@ -140,7 +139,7 @@ export class FailureRepository {
+         f.taskName === taskName &&
+         f.errorType === errorType &&
+         !f.dismissed &&
+-        f.lastSeen >= oneDayAgo
++        f.lastSeen >= new Date(now.getTime() - (f.errorType === 'timeout' ? 60 * 60 * 1000 : 24 * 60 * 60 * 1000)).toISOString()
+     );
+ 
+     if (existingFailure) {

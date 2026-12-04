@@ -12,11 +12,9 @@ export interface ScheduleItem {
 export type CronTab = 'once' | 'minutes' | 'hourly' | 'daily';
 
 export interface ScheduleConfigState {
-  // Cron inputs
   minutes: number;
   hourlyMinute: number;
   dailyTime: string;
-  // One-time inputs
   delayHours: number;
   delayMinutes: number;
 }

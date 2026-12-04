@@ -1,11 +1,3 @@
-/**
- * Unit tests for TaskExecutionService.
- *
- * Tests task execution orchestration, event handling, and failure recording.
- *
- * @module test/unit/services/TaskExecutionService.test
- */
-
 import { describe, it, beforeEach, mock } from 'node:test';
 import assert from 'node:assert';
 import { EventEmitter } from 'events';
@@ -21,7 +13,6 @@ describe('TaskExecutionService', () => {
   let mockFailureRepository: { record: ReturnType<typeof mock.fn> };
 
   beforeEach(() => {
-    // Create mocks
     mockRunner = {
       run: mock.fn(() => createMockChildProcess()),
       record: mock.fn(() => createMockChildProcess()),
@@ -83,7 +74,6 @@ describe('TaskExecutionService', () => {
       const mockIo = { emit: mock.fn() };
       await service.execute('test-task', { io: mockIo as unknown as Server });
 
-      // Verify io.emit was called
       assert.strictEqual(mockIo.emit.mock.callCount() >= 0, true);
     });
   });
@@ -119,9 +109,6 @@ describe('TaskExecutionService', () => {
   });
 });
 
-/**
- * Creates a mock child process.
- */
 function createMockChildProcess(): ChildProcess {
   const stdout = new EventEmitter();
   const stderr = new EventEmitter();

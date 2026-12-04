@@ -1,18 +1,9 @@
-/**
- * Unit tests for TaskRunner.
- *
- * Tests child process spawning, event handling, and termination.
- *
- * @module test/unit/services/TaskRunner.test
- */
-
 import { describe, it, beforeEach, mock } from 'node:test';
 import assert from 'node:assert';
 import { EventEmitter } from 'events';
 import { TaskRunner } from '../../../src/server/services/TaskRunner';
 import type { ChildProcess } from 'child_process';
 
-// Mock child_process
 const mockSpawn = mock.fn<() => ChildProcess>();
 
 describe('TaskRunner', () => {
@@ -67,7 +58,6 @@ describe('TaskRunner', () => {
 
       runner.run('test-task', { onEvent });
 
-      // Verify stdout handler was set up
       assert.strictEqual(mockChild.stdout.on.mock.callCount(), 1);
     });
   });
@@ -146,9 +136,6 @@ describe('TaskRunner', () => {
   });
 });
 
-/**
- * Creates a mock child process with event emitters.
- */
 function createMockChildProcess(): ChildProcess {
   const stdout = new EventEmitter();
   const stderr = new EventEmitter();

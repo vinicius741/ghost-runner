@@ -1,0 +1,48 @@
+[
+  {
+    "id": "info-tags",
+    "test": "info-tags.test.ts",
+    "prompt": "Info-gathering tasks can return metadata. Add an optional `tags: string[]` field to that metadata. `storeInfoGatheringResult` in src/server/controllers/infoGathering.ts must keep the tags on the stored entry as `entry.metadata.tags`, persist them in info-gathering.json, and GET /api/info-gathering must return them. Make the change, then stop. Do not write new test files."
+  },
+  {
+    "id": "failure-window",
+    "test": "failure-window.test.ts",
+    "prompt": "Failure deduplication in FailureRepository.record currently uses one 24-hour window for every error type. Change it so that `timeout` failures are only deduplicated when the existing failure was last seen within the past 1 hour (timeouts are usually transient, so a recurrence after an hour is a new incident). All other error types keep the 24-hour window. Make the change, then stop. Do not write new test files."
+  },
+  {
+    "id": "task-name-dots",
+    "test": "task-name-dots.test.ts",
+    "prompt": "Task names such as `scrape.v2` or `v1.2.3` (letters, digits, hyphens, underscores and single dots) should be accepted everywhere the backend validates a task name. Update the validation. Make the change, then stop. Do not write new test files."
+  },
+  {
+    "id": "run-history-file",
+    "test": "run-history-file.test.ts",
+    "prompt": "Add a new persisted state file `run-history.json` (a JSON array) next to failures.json. Export `RUN_HISTORY_FILE` from src/config/runtimePaths.ts and make `initializeRuntimeStorage()` create the file on first run the same way it handles the other JSON state files. Make the change, then stop. Do not write new test files."
+  },
+  {
+    "id": "retrying-status",
+    "test": "retrying-status.test.ts",
+    "prompt": "Add a new task status `RETRYING` for a task that is being retried. src/core/taskReporter.ts must export `reportTaskRetrying(taskName: string, attempt: number)` that prints a `[TASK_STATUS:RETRYING]` marker whose JSON payload includes `taskName` and `attempt`. The server must recognise the marker: TaskExecutionService must emit a Socket.io `task-retrying` event with `{ taskName, attempt }`, and it must not count as a completion or a failure. Make the change, then stop. Do not write new test files."
+  },
+  {
+    "id": "profile-locked",
+    "test": "profile-locked.test.ts",
+    "prompt": "Add and export `isProfileLocked(profileDir: string): boolean` in src/config/browserConfig.ts. It returns true when the Chromium profile directory contains a leftover or live singleton lock entry (`SingletonLock`, `SingletonSocket`, `SingletonCookie` or `lockfile`), and false otherwise. Make the change, then stop. Do not write new test files."
+  },
+  {
+    "id": "captcha-error-type",
+    "test": "captcha-error-type.test.ts",
+    "prompt": "Add a new structured task error for captcha walls. Create `CaptchaDetectedError` in src/core/errors.ts (constructor `(pageUrl: string, taskName: string)`, errorType `captcha_detected`). When a task fails with it, the failure must be reported with errorType `captcha_detected`, recorded by the server under that same errorType, and shown in the dashboard with its own label (`Captcha detected`) rather than as an unknown error. Make the change, then stop. Do not write new test files."
+  },
+  {
+    "id": "delete-task",
+    "test": "delete-task.test.ts",
+    "prompt": "Add `deleteTask(name: string): Promise<boolean>` to TaskRepository (src/server/repositories/TaskRepository.ts). It deletes the task's file from writable storage and returns true, or returns false when there is nothing it may delete. Make the change, then stop. Do not write new test files."
+  },
+  {
+    "id": "status-badge",
+    "test": "status-badge.test.tsx",
+    "runner": "vitest",
+    "prompt": "Add a `StatusBadge` component (named export) in frontend/src/components/common/StatusBadge.tsx. It takes `status: 'running' | 'success' | 'failed'` and renders a small pill containing the label `Running`, `Succeeded` or `Failed`. The running state should look like it is in progress. Make the change, then stop. Do not write new test files."
+  }
+]

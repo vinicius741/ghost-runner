@@ -11,9 +11,6 @@ import { getSocket } from './dashboardSocket';
 import type { LogType } from './useDashboardLogs';
 import { apiClient } from '@/lib/apiClient';
 
-/**
- * Hook to manage task metadata, running tasks status, and automation execution operations.
- */
 export function useDashboardTasks(addLog: (message: string, type?: LogType) => void) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [runningTasks, setRunningTasks] = useState<Set<string>>(new Set());
@@ -34,7 +31,6 @@ export function useDashboardTasks(addLog: (message: string, type?: LogType) => v
     try {
       await apiClient.post('/api/run-task', { taskName });
     } catch (error) {
-      // Revert running state if start request failed
       setRunningTasks((prev) => {
         const next = new Set(prev);
         next.delete(taskName);
@@ -87,7 +83,6 @@ export function useDashboardTasks(addLog: (message: string, type?: LogType) => v
     }
   }, [addLog, fetchTasks]);
 
-  // Set up socket listeners for task lifecycle events
   useEffect(() => {
     fetchTasks();
 

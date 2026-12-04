@@ -12,10 +12,6 @@ interface SidebarProps {
   onStopScheduler: () => void;
 }
 
-/**
- * Fixed left rail on large screens; collapses into a top bar with a
- * horizontally scrolling nav on smaller windows.
- */
 export function Sidebar({
   page,
   onNavigate,

@@ -1,9 +1,3 @@
-/**
- * Validation schemas index.
- *
- * @module server/validators
- */
-
 export {
   taskNameSchema,
   taskTypeSchema,

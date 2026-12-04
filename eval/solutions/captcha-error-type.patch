@@ -1,0 +1,74 @@
+diff --git a/frontend/src/lib/failureTypes.ts b/frontend/src/lib/failureTypes.ts
+index bb0908e..d6cdedb 100644
+--- a/frontend/src/lib/failureTypes.ts
++++ b/frontend/src/lib/failureTypes.ts
+@@ -1,4 +1,4 @@
+-import { AlertCircle, Bug, MapPin, Timer, type LucideIcon } from 'lucide-react';
++import { AlertCircle, Bug, MapPin, ShieldAlert, Timer, type LucideIcon } from 'lucide-react';
+ import type { FailureErrorType } from '@shared/types';
+ 
+ interface FailureTypeMeta {
+@@ -12,6 +12,7 @@ export const FAILURE_TYPES: Record<FailureErrorType, FailureTypeMeta> = {
+   element_not_found: { label: 'Element not found', icon: MapPin, tone: 'text-warning' },
+   navigation_failure: { label: 'Navigation failed', icon: AlertCircle, tone: 'text-destructive' },
+   timeout: { label: 'Timed out', icon: Timer, tone: 'text-primary' },
++  captcha_detected: { label: 'Captcha detected', icon: ShieldAlert, tone: 'text-warning' },
+   unknown: { label: 'Unknown error', icon: Bug, tone: 'text-muted-foreground' },
+ };
+ 
+diff --git a/shared/types/failure.ts b/shared/types/failure.ts
+index 0fd1094..b384fb5 100644
+--- a/shared/types/failure.ts
++++ b/shared/types/failure.ts
+@@ -10,7 +10,7 @@
+ /**
+  * Valid error type values for failure records.
+  */
+-export type FailureErrorType = 'element_not_found' | 'navigation_failure' | 'timeout' | 'unknown';
++export type FailureErrorType = 'element_not_found' | 'navigation_failure' | 'timeout' | 'captcha_detected' | 'unknown';
+ 
+ /**
+  * Failure record structure.
+diff --git a/src/core/errors.ts b/src/core/errors.ts
+index a6c9e0d..900de86 100644
+--- a/src/core/errors.ts
++++ b/src/core/errors.ts
+@@ -120,10 +120,24 @@ export class TaskTimeoutError extends TaskError {
+ /**
+  * Utility to check if an error is one of our custom TaskError types.
+  */
++export class CaptchaDetectedError extends TaskError {
++  readonly pageUrl: string;
++
++  constructor(pageUrl: string, taskName: string) {
++    super(`Captcha detected on ${pageUrl}`, taskName, 'captcha_detected');
++    this.pageUrl = pageUrl;
++  }
++
++  protected getContext(): Record<string, unknown> {
++    return { pageUrl: this.pageUrl };
++  }
++}
++
+ export function isTaskError(error: unknown): error is TaskError {
+   return (
+     error instanceof ElementNotFoundError ||
+     error instanceof NavigationFailureError ||
+-    error instanceof TaskTimeoutError
++    error instanceof TaskTimeoutError ||
++    error instanceof CaptchaDetectedError
+   );
+ }
+diff --git a/src/server/repositories/FailureRepository.ts b/src/server/repositories/FailureRepository.ts
+index 4fb982d..4207194 100644
+--- a/src/server/repositories/FailureRepository.ts
++++ b/src/server/repositories/FailureRepository.ts
+@@ -93,7 +93,7 @@ export class FailureRepository {
+     const id = `${taskName}-${errorType}-${Date.now()}`;
+ 
+     // Validate errorType - default to 'unknown' if invalid
+-    const validErrorTypes: ReadonlyArray<FailureErrorType> = ['element_not_found', 'navigation_failure', 'timeout', 'unknown'];
++    const validErrorTypes: ReadonlyArray<FailureErrorType> = ['element_not_found', 'navigation_failure', 'timeout', 'captcha_detected', 'unknown'];
+     const validatedErrorType: FailureErrorType = validErrorTypes.includes(errorType as FailureErrorType)
+       ? (errorType as FailureErrorType)
+       : 'unknown';

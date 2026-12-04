@@ -1,19 +1,6 @@
-/**
- * Express validation middleware using Zod schemas.
- *
- * This module provides middleware functions that validate request
- * payloads using Zod schemas, returning structured error responses
- * for invalid inputs.
- *
- * @module server/middleware/validate
- */
-
 import { Request, Response, NextFunction } from 'express';
 import { ZodSchema, ZodError } from 'zod';
 
-/**
- * Validation error response format.
- */
 interface ValidationErrorResponse {
   error: string;
   details: Array<{
@@ -22,9 +9,6 @@ interface ValidationErrorResponse {
   }>;
 }
 
-/**
- * Formats Zod validation errors into a user-friendly format.
- */
 function formatZodErrors(error: ZodError): ValidationErrorResponse {
   const details = error.issues.map((err) => ({
     path: err.path.join('.'),
@@ -37,19 +21,6 @@ function formatZodErrors(error: ZodError): ValidationErrorResponse {
   };
 }
 
-/**
- * Creates middleware that validates request body against a Zod schema.
- *
- * @param schema - The Zod schema to validate against
- * @returns Express middleware function
- *
- * @example
- * ```ts
- * import { runTaskSchema } from '../validators';
- *
- * app.post('/api/tasks/run', validateBody(runTaskSchema), handleRunTask);
- * ```
- */
 export function validateBody<T>(schema: ZodSchema<T>) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const result = schema.safeParse(req.body);
@@ -60,18 +31,12 @@ export function validateBody<T>(schema: ZodSchema<T>) {
       return;
     }
 
-    // Replace req.body with the parsed and validated data
+    // Use the parsed output so schema defaults and transforms reach the handler.
     req.body = result.data;
     next();
   };
 }
 
-/**
- * Creates middleware that validates request params against a Zod schema.
- *
- * @param schema - The Zod schema to validate against
- * @returns Express middleware function
- */
 export function validateParams<T>(schema: ZodSchema<T>) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const result = schema.safeParse(req.params);
@@ -87,12 +52,6 @@ export function validateParams<T>(schema: ZodSchema<T>) {
   };
 }
 
-/**
- * Creates middleware that validates request query against a Zod schema.
- *
- * @param schema - The Zod schema to validate against
- * @returns Express middleware function
- */
 export function validateQuery<T>(schema: ZodSchema<T>) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const result = schema.safeParse(req.query);

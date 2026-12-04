@@ -133,9 +133,6 @@ function ResultData({ result }: { result: InfoGatheringResult }) {
   return <JsonDisplay data={data} />;
 }
 
-/**
- * Results returned by info-gathering tasks, grouped by category.
- */
 export function InfoGathering({
   results,
   onRefreshTask,
