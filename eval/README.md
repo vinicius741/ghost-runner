@@ -8,8 +8,9 @@ Each task gives the model a short feature request and nothing else. Grading neve
 # 12 runs per task against a ref; results go to --out as JSON
 node eval/run.mjs --ref=<git-ref> --label=before --reps=12 --model=haiku --out=/tmp/before.json
 
-# prove every hidden test is passable (applies eval/solutions/<task>.patch, no model call)
-node eval/run.mjs --ref=<git-ref> --label=check --reps=1 --solutions="$PWD/eval/solutions"
+# prove every hidden test is passable (applies eval/solutions/<task>.patch, no model call).
+# The patches were written against e53ca92 and only apply cleanly to that commit.
+node eval/run.mjs --ref=e53ca92 --label=check --reps=1 --solutions="$PWD/eval/solutions"
 ```
 
 How it stays fair:
