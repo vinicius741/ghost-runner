@@ -2,10 +2,7 @@ import { io, Socket } from 'socket.io-client';
 
 let socketInstance: Socket | null = null;
 
-/**
- * Returns the singleton Socket.io client instance.
- * Ensures that different dashboard hooks share the same connection.
- */
+// One connection shared by all dashboard hooks.
 export function getSocket(): Socket {
   if (!socketInstance) {
     socketInstance = io();

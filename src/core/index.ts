@@ -7,19 +7,13 @@ import { randomUUID } from 'crypto';
 import type { Page } from 'playwright';
 import { FAILURE_ARTIFACTS_DIR, getTaskRoots, initializeRuntimeStorage } from '../config/runtimePaths';
 
-/**
- * Task metadata for declaring task type and display settings.
- */
 export interface TaskMetadata {
-  /** Task type - 'action' for side-effect tasks, 'info-gathering' for data-returning tasks */
+  /** 'action' for side-effect tasks, 'info-gathering' for data-returning tasks. */
   type?: 'action' | 'info-gathering';
-  /** Category for grouping in UI */
   category?: string;
-  /** Human-readable display name */
   displayName?: string;
-  /** How to render the data in UI */
   dataType?: 'key-value' | 'table' | 'custom';
-  /** Time-to-live for cached data in milliseconds (default 7 days) */
+  /** Milliseconds; default 7 days. */
   ttl?: number;
 }
 
@@ -136,7 +130,6 @@ async function main(): Promise<void> {
   initializeRuntimeStorage();
   const taskRoots = getTaskRoots();
 
-  // Parse command line arguments for --task
   const args = process.argv.slice(2);
   const taskArg = args.find(arg => arg.startsWith('--task='));
 
@@ -163,33 +156,26 @@ async function main(): Promise<void> {
   let taskError: unknown = undefined;
 
   try {
-    // Launch the browser using our centralized config (Stealth + Persistent Profile)
     browserContext = await launchBrowser();
 
-    // Get the default page or create new one
     const pages = browserContext.pages();
     const rawPage = pages.length > 0 ? pages[0] : await browserContext.newPage();
 
-    // Wrap the page with monitoring for automatic failure detection
     page = createMonitoredPage(rawPage, taskName);
 
-    // Report task start to server for real-time tracking
     reportTaskStarted(taskName);
 
     console.log('Browser launched. Executing task...');
 
-    // Load the task module
     const taskModule = require(taskPath) as TaskModule;
 
     if (typeof taskModule.run !== 'function') {
       throw new Error(`Task ${taskName} does not export a 'run' function.`);
     }
 
-    // Execute the task (with automatic error detection via MonitoredPage)
-    // Cast to Page since MonitoredPage implements all needed methods
+    // MonitoredPage implements every Page method tasks use, so this cast is safe.
     const result = await taskModule.run(page as unknown as Page);
 
-    // If this is an info-gathering task and returned data, emit the result
     if (taskModule.metadata?.type === 'info-gathering' && result !== undefined) {
       reportTaskResultWithData(taskName, result, taskModule.metadata);
     }
@@ -212,7 +198,7 @@ async function main(): Promise<void> {
     taskError = error;
     console.error(`Task execution failed:`, error);
   } finally {
-    // Report the task result (emits [TASK_STATUS:...] to stdout)
+    // Emits [TASK_STATUS:...] to stdout.
     const result = reportTaskResult(taskName, taskError);
 
     if (browserContext) {
@@ -229,7 +215,6 @@ async function main(): Promise<void> {
     // "Opening in existing browser session" — reclaim it before exiting.
     await releaseProfileLock();
 
-    // Exit with appropriate code (0 for success, 1 for failure)
     process.exit(getExitCode(result));
   }
 }

@@ -1,8 +1,3 @@
-/**
- * Failure details: diagnostics, captured artifacts, recent logs, and a
- * ready-to-copy repair prompt for an AI coding agent.
- */
-
 import { useMemo, useState, type ReactNode } from 'react';
 import { Copy, ExternalLink, Image, FileCode2, Bug, Check } from 'lucide-react';
 import type { FailureRecord } from '@/types';

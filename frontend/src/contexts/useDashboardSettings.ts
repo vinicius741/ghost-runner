@@ -3,9 +3,6 @@ import type { Settings } from '@shared/types';
 import { DEFAULT_LOCATION } from '@shared/types';
 import { apiClient } from '@/lib/apiClient';
 
-/**
- * Hook to load global settings and derive the default-location warning.
- */
 export function useDashboardSettings() {
   const [locationWarningDismissed, setLocationWarningDismissed] = useState(false);
   const [settings, setSettings] = useState<Settings | null>(null);

@@ -1,7 +1,3 @@
-/**
- * Regression tests for issues found in review of the UI redesign.
- */
-
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';

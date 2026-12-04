@@ -1,227 +1,66 @@
 # Ghost Runner
 
-A stealthy browser automation tool built with Playwright and anti-detection plugins, featuring a modern React dashboard for managing tasks, schedules, and settings.
+A stealthy browser automation tool built with Playwright and anti-detection plugins, with a React dashboard for managing tasks, schedules and settings. It runs as a CLI, a web UI, or a macOS/Linux/Windows desktop app.
 
 ## Features
 
-### Core Capabilities
-- **Stealth Mode**: Persistent Chromium browser context with `playwright-extra` and `puppeteer-extra-plugin-stealth` to evade bot detection
-- **Session Persistence**: Automatic cookie and session storage in `user_data/` directory
-- **Geolocation Control**: Configurable browser geolocation via Web UI
-
-### Task Management
-- **Record & Replay**: Use Playwright Codegen to record tasks, then replay them headlessly
-- **Public/Private Tasks**: Store shared tasks in `tasks/public/` or private tasks in `tasks/private/` (git-ignored)
-- **Failure Tracking**: Automatic detection of element not found, navigation failures, and timeouts with deduplication
-
-### Scheduling
-- **Cron Jobs**: Schedule recurring tasks with preset or custom cron expressions
-- **One-Time Tasks**: Execute tasks at a specific date/time (auto-removed after execution)
-- **Calendar View**: Visualize all scheduled tasks with `react-big-calendar`
-- **Sleep Prevention**: macOS `caffeinate` integration prevents system sleep during scheduled tasks
-
-### Dashboard
-- **Real-Time Logs**: Live execution log streaming via Socket.io
-- **Focused Pages**: Sidebar navigation between Overview, Tasks (run + schedule), Failures, Data, Logs, and Settings
-- **Calm Dark Theme**: A single warm, quiet dark theme with no decorative animation
-- **Warnings Panel**: Track task failures with color-coded error types and occurrence counts
-- **Info Gathering**: Dashboard for viewing data collected by info-gathering tasks
-
-## Tech Stack
-
-| Layer | Technologies |
-|-------|-------------|
-| Backend | Node.js, TypeScript, Express, Socket.io, tsx (runtime TS) |
-| Frontend | React 19, Vite, TypeScript, Tailwind CSS, shadcn/ui, Radix UI |
-| Automation | Playwright, playwright-extra, puppeteer-extra-plugin-stealth |
-| Scheduling | node-cron, cron-parser |
-| State | React Query, localStorage (dashboard layout) |
+- **Stealth mode**: persistent Chromium profile driven through `playwright-extra` and the stealth plugin.
+- **Session persistence**: cookies and logins live in `user_data/` and survive between runs.
+- **Record and replay**: record a task with Playwright Codegen, then run it headless.
+- **Public and private tasks**: shared tasks in `tasks/public/`, local-only tasks in `tasks/private/` (git-ignored).
+- **Scheduling**: cron jobs and one-time runs, with a calendar view. On macOS `caffeinate` keeps the machine awake while tasks are pending.
+- **Failure tracking**: element-not-found, navigation and timeout failures are recorded and deduplicated.
+- **Info gathering**: tasks can return data that the Data page keeps and displays until it expires.
+- **Live logs**: execution output streams to the dashboard over Socket.io.
 
 ## Prerequisites
 
-- **Node.js** v18+ (v20+ recommended)
-- **npm** or compatible package manager
-- **macOS or Linux** (Windows may work but is untested)
+- Node.js 20 or newer (CI runs Node 24)
+- [pnpm](https://pnpm.io)
+- macOS or Linux (Windows may work but is untested)
 
-## Installation
+## Install
 
 ```bash
 git clone https://github.com/vinicius741/ghost-runner.git
 cd ghost-runner
-npm install
+pnpm install
 ```
 
-## Quick Start
+## Quick start
 
-### 1. First-Time Login Setup
+1. Log in once so the browser profile keeps your sessions, then check that it stuck:
 
-To maintain persistent sessions (e.g., staying logged into Google):
+   ```bash
+   pnpm run setup-login
+   pnpm run verify-login
+   ```
 
-```bash
-npm run setup-login
-```
+2. Start the dashboard:
 
-A browser window opens. Log in to your desired services, then browse briefly to ensure session data is saved to `user_data/`.
+   ```bash
+   pnpm run ui
+   ```
 
-Verify the session:
+   The backend listens on `http://localhost:3333` and the Vite dev server on `http://localhost:5173`.
 
-```bash
-npm run verify-login
-```
+3. On the **Tasks** page choose **Record task**, perform your steps in the Codegen window, and paste the generated code into the new task file. The file starts from [`tasks/public/template.js`](tasks/public/template.js), which documents the task format, status reporting and info-gathering metadata.
 
-### 2. Start the Web UI
+Every command, including the CLI runner, scheduler and desktop build, is listed in [AGENTS.md](AGENTS.md#commands).
 
-```bash
-npm run ui
-```
+## Desktop app
 
-This starts:
-- Backend server on `http://localhost:3333`
-- Frontend dev server on `http://localhost:5173` (with API proxy)
+The Electron app bundles the backend and the dashboard. Updates are downloaded from GitHub Releases; see [Desktop updates](documentation/auto-updates.md) for releasing and signing.
 
-Open `http://localhost:3333` in your browser.
+The desktop app keeps its data (settings, schedule, failures, tasks, browser profile) in the Electron app data directory (a `ghost-runner/` folder inside Electron's `userData`, which is `~/Library/Application Support/Ghost Runner/` on macOS) instead of the repository, and copies the bundled tasks there on first launch.
 
-### 3. Create Your First Task
+To make the desktop shell use a server that is already running instead of its embedded backend, set `GHOST_RUNNER_SERVER_URL` (for example `http://127.0.0.1:3333`) before launching. `GHOST_RUNNER_API_URL` is accepted as a legacy name.
 
-1. Click **Record New Task** in the dashboard
-2. Enter a task name and select public/private
-3. Perform your browser actions in the Codegen window
-4. Copy the generated code to the created task file
-5. Run the task from the dashboard
+## More
 
-## Commands Reference
-
-### Development
-
-| Command | Description |
-|---------|-------------|
-| `npm run ui` | Start dev environment (backend + frontend with hot reload) |
-| `npm run ui:prod` | Build frontend and start production server |
-| `npm run build:server` | Compile backend/core TypeScript to `dist/` |
-| `npm run build:electron` | Compile Electron main/preload to `dist-electron/` |
-| `cd frontend && npm run dev` | Start frontend dev server only |
-| `cd frontend && npm run build` | Build frontend for production |
-
-### Desktop (Electron)
-
-| Command | Description |
-|---------|-------------|
-| `npm run electron:dev` | Build frontend/server/electron and launch desktop app |
-| `npm run electron:start` | Launch desktop app from existing build artifacts |
-| `npm run electron:dist` | Build a macOS distributable in `release/` |
-| `pnpm release` | Publish the next desktop release through GitHub Actions |
-
-Desktop builds can download and install updates from GitHub Releases. See
-[Desktop updates](documentation/auto-updates.md) for the release workflow and signing setup.
-
-When running as a desktop app, mutable runtime data is stored in the Electron app data directory (`~/Library/Application Support/<App>/ghost-runner`) instead of the git repository. On first launch, the app copies `tasks/public` and `tasks/private` (if present) into that runtime directory.
-
-The app automatically handles ASAR archives for packaged builds. Since ASAR archives are read-only and cannot be used as a working directory for spawned processes, the TaskRunner detects ASAR paths and uses the parent directory for child process execution. This ensures tasks, scheduler, and setup-login processes spawn correctly in both development and packaged environments.
-
-If you want the desktop shell to connect to an already-running Ghost Runner server instead of starting the embedded backend, set one of these environment variables before launch:
-
-- `GHOST_RUNNER_SERVER_URL=http://127.0.0.1:3333`
-- `GHOST_RUNNER_API_URL=http://127.0.0.1:3333` (legacy fallback name)
-
-### CLI / Automation
-
-| Command | Description |
-|---------|-------------|
-| `npm run bot -- --task=name` | Run a specific task via CLI |
-| `npm run record -- --name=mytask --type=private` | Launch Playwright Codegen recorder |
-| `npm run schedule` | Run scheduler headless |
-| `npm run setup-login` | Launch browser for manual login setup |
-| `npm run verify-login` | Verify session persistence |
-
-### Testing
-
-| Command | Description |
-|---------|-------------|
-| `npm test` | Run backend tests |
-| `cd frontend && npm run test` | Run frontend unit tests (Vitest) |
-| `cd frontend && npm run test:ui` | Run frontend tests with UI |
-| `cd frontend && npm run test:coverage` | Run tests with coverage |
-
-## Project Structure
-
-```
-ghost-runner/
-├── src/                          # Backend source
-│   ├── core/                     # Task runner, scheduler, recorder
-│   │   ├── index.ts              # CLI entry point
-│   │   ├── scheduler.ts          # Cron scheduler
-│   │   ├── record-new-task.ts    # Codegen launcher
-│   │   ├── errors.ts             # Structured error types
-│   │   ├── pageWrapper.ts        # Monitored Playwright Page
-│   │   └── taskReporter.ts       # Status reporting
-│   ├── server/                   # Express + Socket.io server
-│   │   ├── index.ts              # Server entry point
-│   │   ├── controllers/          # API controllers
-│   │   ├── routes/               # Route definitions
-│   │   ├── services/             # Business logic
-│   │   └── repositories/         # Data persistence
-│   ├── config/                   # Browser configuration
-│   └── utils/                    # Utility functions
-├── frontend/                     # React frontend
-│   └── src/
-│       ├── components/           # React components
-│       │   ├── dashboard/        # Dashboard widgets
-│       │   └── ui/               # shadcn/ui primitives
-│       ├── hooks/                # Custom React hooks
-│       ├── lib/                  # Utilities
-│       └── types.ts              # TypeScript types
-├── tasks/                        # Automation scripts
-│   ├── public/                   # Shared tasks (tracked)
-│   └── private/                  # Private tasks (git-ignored)
-├── user_data/                    # Browser profile (DO NOT DELETE)
-├── schedule.json                 # Scheduler configuration
-├── settings.json                 # Global settings
-├── failures.json                 # Task failure records
-└── info-gathering.json           # Cached info-gathering data
-```
-
-## API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/health` | Health check |
-| GET | `/api/tasks` | List available tasks |
-| POST | `/api/tasks/run` | Execute a task |
-| POST | `/api/record` | Start task recording |
-| GET/PUT | `/api/schedule` | Read/write schedule |
-| GET/PUT | `/api/settings` | Read/write settings |
-| GET/DELETE | `/api/failures` | List/clear failures |
-| POST | `/api/failures/:id/dismiss` | Dismiss a failure |
-| GET/DELETE | `/api/info-gathering` | List/clear gathered data |
-
-## Socket.io Events
-
-| Event | Direction | Description |
-|-------|-----------|-------------|
-| `task-started` | Server → Client | Task execution began |
-| `task-completed` | Server → Client | Task finished successfully |
-| `task-failed` | Server → Client | Task execution failed |
-| `log` | Server → Client | Log line from task/scheduler |
-| `scheduler-status` | Server → Client | Scheduler running status |
-| `failure-recorded` | Server → Client | New failure recorded |
-| `info-data-updated` | Server → Client | Info-gathering data updated |
-
-## Task Template
-
-Tasks are JavaScript modules that export a `run(page)` function:
-
-```javascript
-// tasks/public/my-task.js
-export async function run(page) {
-  await page.goto('https://example.com');
-  await page.waitForSelector('#content');
-  // Your automation logic here
-}
-```
-
-## Documentation
-
-- **[Architecture Review](documentation/Architecture%20Review.md)** - Detailed architecture diagrams and component interactions
+- [Architecture](documentation/architecture.md): processes, data flow and persistence.
+- [Testing guide](test/README.md)
+- HTTP routes are defined in `src/server/routes/` and Socket.io events in `shared/types/socket.ts`.
 
 ## License
 

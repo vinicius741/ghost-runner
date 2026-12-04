@@ -1,13 +1,4 @@
 /* eslint-disable react-refresh/only-export-components */
-/**
- * Dashboard Context
- *
- * Provides a centralized context for dashboard state management,
- * eliminating prop drilling throughout the component tree.
- *
- * @module contexts/DashboardContext
- */
-
 import { createContext, useContext, ReactNode, useEffect } from 'react';
 import type {
   Task,
@@ -27,11 +18,7 @@ import { useDashboardFailures } from './useDashboardFailures';
 import { useDashboardInfoGathering } from './useDashboardInfoGathering';
 import { setApiLogCallback } from '@/lib/apiClient';
 
-/**
- * Context value interface.
- */
 export interface DashboardContextValue {
-  // State
   tasks: Task[];
   schedule: ScheduleItem[];
   logs: LogEntry[];
@@ -42,48 +29,29 @@ export interface DashboardContextValue {
   refreshingInfoGatheringTasks: string[];
   showLocationWarning: boolean;
   runningTasks: Set<string>;
-
-  // Log operations
   addLog: (message: string, type?: LogType) => void;
   clearLogs: () => void;
-
-  // Scheduler operations
   startScheduler: () => Promise<void>;
   stopScheduler: () => Promise<void>;
-
-  // Task operations
   runTask: (taskName: string) => Promise<void>;
   recordTask: (taskName: string, type: 'private' | 'public') => Promise<void>;
   uploadTask: (taskName: string, type: 'private' | 'public', content: string) => Promise<void>;
   loadTaskSource: (taskName: string) => Promise<TaskSource>;
   saveTaskSource: (taskName: string, type: TaskSourceSaveType, content: string) => Promise<void>;
-
-  // Schedule operations
   addScheduleItem: (task: string, cron?: string, executeAt?: string) => Promise<void>;
   deleteScheduleItem: (index: number) => Promise<void>;
-
-  // Failure operations
   clearFailures: () => Promise<void>;
   dismissFailure: (id: string) => Promise<void>;
-
-  // Info gathering operations
   refreshInfoGatheringTask: (taskName: string) => Promise<void>;
   clearInfoGatheringResult: (taskName: string) => Promise<void>;
   clearAllInfoGatheringResults: () => Promise<void>;
-
-  // Settings
   fetchSettings: () => Promise<void>;
   dismissLocationWarning: () => void;
 }
 
 const DashboardContext = createContext<DashboardContextValue | null>(null);
 
-/**
- * Hook to access the dashboard context.
- *
- * @throws Error if used outside of DashboardProvider
- * @returns Dashboard context value
- */
+/** Throws when called outside DashboardProvider. */
 export function useDashboard(): DashboardContextValue {
   const context = useContext(DashboardContext);
   if (!context) {
@@ -92,23 +60,13 @@ export function useDashboard(): DashboardContextValue {
   return context;
 }
 
-/**
- * Dashboard Provider Props.
- */
 interface DashboardProviderProps {
   children: ReactNode;
 }
 
-/**
- * Dashboard Provider Component.
- *
- * Manages all dashboard state and provides it to children via context.
- */
 export function DashboardProvider({ children }: DashboardProviderProps) {
-  // 1. Logs state and functions (independent)
   const { logs, addLog, clearLogs } = useDashboardLogs();
 
-  // Register API client logging callback
   useEffect(() => {
     setApiLogCallback(addLog);
     return () => {
@@ -116,7 +74,6 @@ export function DashboardProvider({ children }: DashboardProviderProps) {
     };
   }, [addLog]);
 
-  // 2. Specialized sub-hooks that consume the log function
   const {
     settings,
     showLocationWarning,
@@ -158,7 +115,6 @@ export function DashboardProvider({ children }: DashboardProviderProps) {
   } = useDashboardInfoGathering(addLog);
 
   const value: DashboardContextValue = {
-    // State
     tasks,
     schedule,
     logs,
@@ -169,36 +125,22 @@ export function DashboardProvider({ children }: DashboardProviderProps) {
     refreshingInfoGatheringTasks,
     showLocationWarning,
     runningTasks,
-
-    // Log operations
     addLog,
     clearLogs,
-
-    // Scheduler operations
     startScheduler,
     stopScheduler,
-
-    // Task operations
     runTask,
     recordTask,
     uploadTask,
     loadTaskSource,
     saveTaskSource,
-
-    // Schedule operations
     addScheduleItem,
     deleteScheduleItem,
-
-    // Failure operations
     clearFailures,
     dismissFailure,
-
-    // Info gathering operations
     refreshInfoGatheringTask,
     clearInfoGatheringResult,
     clearAllInfoGatheringResults,
-
-    // Settings
     fetchSettings,
     dismissLocationWarning,
   };

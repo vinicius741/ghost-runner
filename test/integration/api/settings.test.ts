@@ -1,18 +1,9 @@
-/**
- * Integration tests for Settings API endpoints.
- *
- * Tests the full request/response cycle for settings-related endpoints.
- *
- * @module test/integration/api/settings.test
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import request from 'supertest';
 import express, { Express } from 'express';
 import { settingsRoutes } from '../../../src/server/routes/settings';
 
-// Mock app
 const mockApp: Express = express();
 mockApp.use(express.json());
 mockApp.use('/api', settingsRoutes);
@@ -43,7 +34,7 @@ describe('Settings API', () => {
   describe('PUT /api/settings', () => {
     it('should return 400 for invalid settings format', async () => {
       const response = await request(mockApp)
-        .put('/api/settings') // Note: check if PUT or POST
+        .put('/api/settings')
         .send('not-an-object')
         .expect('Content-Type', /json/);
 
@@ -61,7 +52,6 @@ describe('Settings API', () => {
           }
         });
 
-      // Should either succeed or fail gracefully
       assert.ok(response.status === 200 || response.status === 500);
     });
   });

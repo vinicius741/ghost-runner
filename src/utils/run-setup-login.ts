@@ -1,5 +1,7 @@
 import { launchBrowser } from '../config/browserConfig';
 
+const SETUP_LOGIN_WINDOW_MS = 5 * 60 * 1000;
+
 (async (): Promise<void> => {
   try {
     console.log('Starting Setup Login...');
@@ -11,13 +13,11 @@ import { launchBrowser } from '../config/browserConfig';
     const pages = context.pages();
     const page = pages.length > 0 ? pages[0] : await context.newPage();
 
-    // Navigate to a Google login entry point to make it easier
     await page.goto('https://accounts.google.com/');
 
     console.log('Browser launched. You have 5 minutes to log in.');
 
-    // Keep open for 5 minutes (300,000 ms)
-    await new Promise(resolve => setTimeout(resolve, 300000));
+    await new Promise(resolve => setTimeout(resolve, SETUP_LOGIN_WINDOW_MS));
 
     console.log('Time is up. Closing browser...');
     await context.close();

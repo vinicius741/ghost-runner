@@ -6,14 +6,13 @@ import { APP_ROOT, TASKS_DIR, initializeRuntimeStorage } from '../config/runtime
 
 initializeRuntimeStorage();
 
-// Parse args
 const args = process.argv.slice(2);
 const nameArg = args.find(a => a.startsWith('--name='));
 const typeArg = args.find(a => a.startsWith('--type='));
 
 if (nameArg && typeArg) {
   const taskName = nameArg.split('=')[1];
-  const taskType = typeArg.split('=')[1]; // 'public' or 'private'
+  const taskType = typeArg.split('=')[1];
 
   if (!['public', 'private'].includes(taskType)) {
     console.error('Invalid type. Use public or private.');
@@ -35,7 +34,6 @@ if (nameArg && typeArg) {
     if (fs.existsSync(templatePath)) {
       content = fs.readFileSync(templatePath, 'utf8');
     } else {
-      // Fallback template if file missing
       content = `module.exports = {\n  run: async (page) => {\n    // Paste code here\n  }\n};\n`;
     }
     fs.writeFileSync(targetFile, content);
@@ -48,9 +46,8 @@ const profileDir = getProfileDir();
 console.log(`Loading Profile from: ${profileDir}`);
 console.log('Note: This will open a browser window. Perform your actions, then copy the code from the inspector.');
 
-// Arguments for Playwright Codegen
-// We use --channel=chrome to ensure we use the same browser binary as the bot (system Chrome)
-// to avoid profile version conflicts.
+// --channel=chrome: codegen must use the same system Chrome as the bot, or the
+// persistent profile can hit a version mismatch.
 const playwrightArgs: string[] = [
   'codegen',
   `--viewport-size=1920,1080`,
@@ -62,12 +59,15 @@ const playwrightCli = path.join(APP_ROOT, 'node_modules', 'playwright', 'cli.js'
 const command = fs.existsSync(playwrightCli) ? process.execPath : 'pnpx';
 const argsForCommand = command === process.execPath ? [playwrightCli, ...playwrightArgs] : ['playwright', ...playwrightArgs];
 
+// A packaged APP_ROOT lives inside a read-only ASAR archive, which cannot be a cwd.
 const spawnCwd = APP_ROOT.endsWith('.asar') ? path.dirname(APP_ROOT) : APP_ROOT;
 
 const child: ChildProcess = spawn(command, argsForCommand, {
   cwd: spawnCwd,
-  stdio: 'inherit', // Pipe output to parent console
-  shell: command === 'pnpx', // execute through shell only for pnpx fallback
+  stdio: 'inherit',
+  shell: command === 'pnpx', // only the pnpx fallback is a shell command
+  // Inside the packaged Electron app, process.execPath is the Electron binary;
+  // ELECTRON_RUN_AS_NODE makes it run the Playwright CLI as plain Node.
   env: command === process.execPath && process.versions.electron
     ? { ...process.env, ELECTRON_RUN_AS_NODE: '1' }
     : process.env,

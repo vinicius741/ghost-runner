@@ -1,12 +1,3 @@
-/**
- * TaskExecutionService - Orchestrates task execution workflow.
- *
- * This service coordinates between repositories and the TaskRunner to provide
- * high-level task execution with proper logging, failure tracking, and event emission.
- *
- * @module server/services/TaskExecutionService
- */
-
 import type { Server } from 'socket.io';
 import type { ChildProcess } from 'child_process';
 import { TaskRunner, taskRunner, TaskEventData } from './TaskRunner';
@@ -17,47 +8,30 @@ import type { ParsedTaskStatus, TaskStatusData } from '../../types/task.types';
 import * as infoGatheringController from '../controllers/infoGathering';
 import { isInfoGatheringData } from '../../types/task.types';
 
-/**
- * Result of a task execution request.
- */
+// Failure records attach the recent output of the task that failed.
+const RECENT_LOG_LIMIT = 80;
+
 export interface TaskExecutionResult {
-  /** Whether the task was successfully started */
   success: boolean;
-  /** Message describing the result */
   message: string;
-  /** The spawned child process (if successful) */
+  /** Set only when success is true. */
   process?: ChildProcess;
 }
 
-/**
- * Callback for task status updates during execution.
- */
 export type TaskStatusCallback = (
   status: 'STARTED' | 'COMPLETED' | 'COMPLETED_WITH_DATA' | 'FAILED',
   data: TaskStatusData,
   taskName: string
 ) => void;
 
-/**
- * Callback for log messages during execution.
- */
 export type TaskLogCallback = (message: string, level?: 'info' | 'error') => void;
 
-/**
- * Configuration options for task execution.
- */
 export interface TaskExecutionOptions {
-  /** Socket.io instance for emitting real-time events */
   io?: Server;
-  /** Callback for task status updates */
   onStatus?: TaskStatusCallback;
-  /** Callback for log messages */
   onLog?: TaskLogCallback;
 }
 
-/**
- * Service for orchestrating task execution with proper logging and failure tracking.
- */
 export class TaskExecutionService {
   private readonly runner: TaskRunner;
   private readonly tasks: typeof taskRepository;
@@ -74,17 +48,9 @@ export class TaskExecutionService {
     this.failures = failures;
   }
 
-  /**
-   * Executes a task by name with full monitoring and logging.
-   *
-   * @param taskName - Name of the task to execute
-   * @param options - Optional configuration for execution
-   * @returns Result indicating whether the task was started successfully
-   */
   async execute(taskName: string, options: TaskExecutionOptions = {}): Promise<TaskExecutionResult> {
     const { io, onStatus, onLog } = options;
 
-    // Validate task exists
     const taskExists = await this.tasks.exists(taskName);
     if (!taskExists) {
       const message = `Task '${taskName}' not found.`;
@@ -105,14 +71,6 @@ export class TaskExecutionService {
     };
   }
 
-  /**
-   * Executes the Playwright recorder for recording new tasks.
-   *
-   * @param taskName - Optional name for the new task
-   * @param taskType - Type of task ('public' or 'private')
-   * @param options - Optional configuration for execution
-   * @returns Result indicating whether the recorder was started successfully
-   */
   record(taskName: string | undefined, taskType: string | undefined, options: TaskExecutionOptions = {}): TaskExecutionResult {
     const { io, onLog } = options;
 
@@ -129,12 +87,6 @@ export class TaskExecutionService {
     };
   }
 
-  /**
-   * Executes the setup-login process for manual browser login.
-   *
-   * @param options - Optional configuration for execution
-   * @returns Result indicating whether setup was started successfully
-   */
   setupLogin(options: TaskExecutionOptions = {}): TaskExecutionResult {
     const { io, onLog } = options;
 
@@ -151,15 +103,6 @@ export class TaskExecutionService {
     };
   }
 
-  /**
-   * Handles events from a running task process.
-   *
-   * @param event - The task event
-   * @param taskName - Name of the task
-   * @param io - Optional Socket.io instance
-   * @param onStatus - Optional status callback
-   * @param onLog - Optional log callback
-   */
   private handleTaskEvent(
     event: TaskEventData,
     taskName: string,
@@ -192,15 +135,6 @@ export class TaskExecutionService {
     }
   }
 
-  /**
-   * Handles stdout data from a task, parsing for status markers.
-   *
-   * @param data - Raw stdout data
-   * @param taskName - Name of the task
-   * @param io - Optional Socket.io instance
-   * @param onStatus - Optional status callback
-   * @param onLog - Optional log callback
-   */
   private handleTaskStdout(
     data: string,
     taskName: string,
@@ -217,21 +151,11 @@ export class TaskExecutionService {
       if (parsed) {
         this.handleTaskStatus(parsed, taskName, io, onStatus, onLog);
       } else {
-        // No status marker - emit as regular log
         this.emitLog(`[Task: ${taskName}] ${line}`, 'info', onLog, io);
       }
     }
   }
 
-  /**
-   * Handles a parsed task status update.
-   *
-   * @param parsed - The parsed task status
-   * @param taskName - Name of the task
-   * @param io - Optional Socket.io instance
-   * @param onStatus - Optional status callback
-   * @param onLog - Optional log callback
-   */
   private handleTaskStatus(
     parsed: ParsedTaskStatus,
     taskName: string,
@@ -241,7 +165,6 @@ export class TaskExecutionService {
   ): void {
     const { status, data } = parsed;
 
-    // Update task name if provided
     const currentTaskName = data.taskName || taskName;
 
     switch (status) {
@@ -261,7 +184,7 @@ export class TaskExecutionService {
         break;
 
       case 'COMPLETED_WITH_DATA':
-        // Store the info-gathering result using type guard for safety
+        // Task stdout is untrusted, so an incomplete payload is logged instead of stored.
         if (isInfoGatheringData(data)) {
           infoGatheringController.storeInfoGatheringResult(
             currentTaskName,
@@ -284,21 +207,11 @@ export class TaskExecutionService {
         break;
 
       case 'FAILED':
-        // Record the failure and emit events
         void this.recordFailure(currentTaskName, data, io, onStatus, onLog);
         break;
     }
   }
 
-  /**
-   * Records a task failure and emits related Socket.io events.
-   *
-   * @param taskName - Name of the task that failed
-   * @param data - Task status data containing error information
-   * @param io - Optional Socket.io instance for emitting events
-   * @param onStatus - Optional status callback
-   * @param onLog - Optional log callback
-   */
   private async recordFailure(
     taskName: string,
     data: TaskStatusData,
@@ -317,12 +230,10 @@ export class TaskExecutionService {
       }
     );
 
-    // Emit failure recorded event
     if (io) {
       io.emit('failure-recorded', failure);
     }
 
-    // Emit task failed status
     this.emitStatus('FAILED', data, taskName, onStatus, io);
     if (io) {
       io.emit('task-failed', {
@@ -335,35 +246,14 @@ export class TaskExecutionService {
     this.emitLog(`[Task: ${taskName}] ✗ Failed: ${data.errorMessage || 'Unknown error'}`, 'error', onLog, io);
   }
 
-  /**
-   * Handles events from the recorder process.
-   *
-   * @param event - The task event
-   * @param onLog - Optional log callback
-   * @param io - Optional Socket.io instance
-   */
   private handleRecorderEvent(event: TaskEventData, onLog?: TaskLogCallback, io?: Server): void {
     this.handleProcessEvent(event, 'Recorder', { logCloseOnNonZero: true, onLog, io });
   }
 
-  /**
-   * Handles events from the setup-login process.
-   *
-   * @param event - The task event
-   * @param onLog - Optional log callback
-   * @param io - Optional Socket.io instance
-   */
   private handleSetupLoginEvent(event: TaskEventData, onLog?: TaskLogCallback, io?: Server): void {
     this.handleProcessEvent(event, 'Setup Login', { logCloseAlways: true, onLog, io });
   }
 
-  /**
-   * Unified handler for child process events.
-   *
-   * @param event - The task event
-   * @param processLabel - Label for log messages (e.g., 'Recorder', 'Setup Login')
-   * @param options - Configuration options for event handling
-   */
   private handleProcessEvent(
     event: TaskEventData,
     processLabel: string,
@@ -401,9 +291,6 @@ export class TaskExecutionService {
     }
   }
 
-  /**
-   * Helper method to emit status updates to both callback and Socket.io.
-   */
   private emitStatus(
     status: 'STARTED' | 'COMPLETED' | 'COMPLETED_WITH_DATA' | 'FAILED',
     data: TaskStatusData,
@@ -416,9 +303,6 @@ export class TaskExecutionService {
     }
   }
 
-  /**
-   * Helper method to emit log messages to both callback and Socket.io.
-   */
   private rememberTaskLog(message: string): void {
     const match = message.match(/^\[Task: ([^\]]+)/);
     if (!match) {
@@ -428,7 +312,7 @@ export class TaskExecutionService {
     const taskName = match[1].replace(/ (?:SYSTEM ERROR|ERROR)$/, '');
     const logs = this.recentLogsByTask.get(taskName) || [];
     logs.push(message);
-    this.recentLogsByTask.set(taskName, logs.slice(-80));
+    this.recentLogsByTask.set(taskName, logs.slice(-RECENT_LOG_LIMIT));
   }
 
   private emitLog(message: string, level: 'info' | 'error', onLog?: TaskLogCallback, io?: Server): void {
@@ -442,5 +326,4 @@ export class TaskExecutionService {
   }
 }
 
-// Export a singleton instance for convenience
 export const taskExecutionService = new TaskExecutionService();

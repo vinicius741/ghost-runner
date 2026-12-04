@@ -1,8 +1,3 @@
-/**
- * Click-to-place location map. Standard OSM tiles are darkened with a CSS
- * filter so the map sits naturally in the UI; the marker uses the accent.
- */
-
 import { useEffect } from 'react';
 import { useMap, MapContainer, TileLayer, CircleMarker, useMapEvents } from 'react-leaflet';
 import type { GeolocationSettings } from '@/types';
@@ -42,6 +37,7 @@ export function LocationMap({ geolocation, onLocationChange, height = '220px' }:
         fadeAnimation={false}
         markerZoomAnimation={false}
       >
+        {/* Tiles are darkened by the noir-map-tiles CSS filter so the map fits the dark UI. */}
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

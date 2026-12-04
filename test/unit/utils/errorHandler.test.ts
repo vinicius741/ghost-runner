@@ -1,11 +1,3 @@
-/**
- * Unit tests for errorHandler utilities.
- *
- * Tests Express controller error handling.
- *
- * @module test/unit/utils/errorHandler.test
- */
-
 import { describe, it, beforeEach, mock } from 'node:test';
 import assert from 'node:assert';
 import { handleControllerError, getErrorMessage } from '../../../src/server/utils/errorHandler';

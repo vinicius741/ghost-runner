@@ -1,8 +1,3 @@
-/**
- * Prism theme for the task editor — muted, warm, and readable on the
- * Noir surface. Accent colours are desaturated so code stays the focus.
- */
-
 code[class*='language-'],
 pre[class*='language-'] {
   color: hsl(36 18% 86%);

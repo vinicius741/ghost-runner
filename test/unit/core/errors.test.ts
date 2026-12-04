@@ -1,11 +1,3 @@
-/**
- * Unit tests for core error types.
- *
- * Tests custom error classes for task failure detection.
- *
- * @module test/unit/core/errors.test
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import {

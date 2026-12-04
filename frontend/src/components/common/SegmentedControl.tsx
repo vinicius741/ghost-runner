@@ -4,7 +4,6 @@ import { cn } from '@/lib/utils';
 export interface SegmentOption<T extends string> {
   value: T;
   label: ReactNode;
-  /** Optional accessible name when the label is not plain text. */
   ariaLabel?: string;
 }
 

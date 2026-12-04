@@ -4,7 +4,6 @@ import type { FailureErrorType } from '@shared/types';
 interface FailureTypeMeta {
   label: string;
   icon: LucideIcon;
-  /** Text colour class for the icon / label. */
   tone: string;
 }
 

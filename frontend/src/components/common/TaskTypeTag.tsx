@@ -7,7 +7,6 @@ const DOT: Record<TaskType, string> = {
   root: 'bg-faint',
 };
 
-/** Quiet inline label: a coloured dot plus the lowercase type name. */
 export function TaskTypeTag({ type, className }: { type: TaskType; className?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-1.5 text-xs text-muted-foreground', className)}>

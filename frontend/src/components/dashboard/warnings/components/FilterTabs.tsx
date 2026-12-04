@@ -1,7 +1,3 @@
-/**
- * Error-type filter for the failures list.
- */
-
 import type { FailureRecord } from '@/types';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 

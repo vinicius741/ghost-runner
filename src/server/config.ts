@@ -13,7 +13,7 @@ import {
   getTaskRoots,
 } from '../config/runtimePaths';
 
-// Default port - will try this first, then find available if in use
+// Fallback start point; start() moves to the next port on EADDRINUSE.
 const DEFAULT_PORT = 3333;
 
 export const PORT: number = parseInt(process.env.PORT || DEFAULT_PORT.toString(), 10);

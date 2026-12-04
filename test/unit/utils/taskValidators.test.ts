@@ -1,11 +1,3 @@
-/**
- * Unit tests for taskValidators utilities.
- *
- * Tests task name validation for security (injection prevention).
- *
- * @module test/unit/utils/taskValidators.test
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import {

@@ -1,8 +1,3 @@
-/**
- * Playwright Page wrapper for automatic failure detection.
- * Wraps common Page methods to throw structured errors on failure.
- */
-
 import type { Page, ElementHandle, Locator } from 'playwright';
 import {
   ElementNotFoundError,
@@ -40,13 +35,8 @@ import type {
   MonitoredPageState,
 } from './page/types/page.types';
 
-/**
- * A wrapper around Playwright's Page that throws structured errors on failure.
- * Wraps methods that commonly fail due to website changes:
- * - waitForSelector: throws ElementNotFoundError on timeout
- * - goto: throws NavigationFailureError on failure
- * - waitForNavigation: throws NavigationFailureError on timeout
- */
+const DEFAULT_TIMEOUT_MS = 30000;
+
 export class MonitoredPage {
   private readonly page: Page;
   private readonly state: MonitoredPageState;
@@ -55,17 +45,16 @@ export class MonitoredPage {
     this.page = page;
     this.state = {
       taskName: options.taskName,
-      defaultSelectorTimeout: options.defaultSelectorTimeout ?? 30000,
-      defaultNavigationTimeout: options.defaultNavigationTimeout ?? 30000,
+      defaultSelectorTimeout: options.defaultSelectorTimeout ?? DEFAULT_TIMEOUT_MS,
+      defaultNavigationTimeout: options.defaultNavigationTimeout ?? DEFAULT_TIMEOUT_MS,
     };
   }
 
-  /** Get the original Playwright Page instance (for advanced use cases) */
   getOriginalPage(): Page {
     return this.page;
   }
 
-  /** Get the current page URL for error context */
+  /** Falls back to 'unknown' so that building error context never throws. */
   private async getCurrentUrl(): Promise<string> {
     try {
       return this.page.url();
@@ -74,10 +63,7 @@ export class MonitoredPage {
     }
   }
 
-  /**
-   * Wait for a selector to appear in the DOM.
-   * @throws ElementNotFoundError if selector not found within timeout
-   */
+  /** Throws ElementNotFoundError if the selector does not appear within the timeout. */
   async waitForSelector(
     selector: string,
     options?: { timeout?: number }
@@ -95,17 +81,13 @@ export class MonitoredPage {
     }
   }
 
-  /**
-   * Navigate to a URL.
-   * @throws NavigationFailureError on network errors or bad responses
-   */
+  /** Throws NavigationFailureError on network errors or HTTP status >= 400. */
   async goto(url: string, options?: GotoOptions): ReturnType<Page['goto']> {
     const timeout = options?.timeout ?? this.state.defaultNavigationTimeout;
 
     try {
       const response = await this.page.goto(url, options);
 
-      // Check for bad HTTP status codes (4xx, 5xx)
       if (response && options?.waitUntil !== 'domcontentloaded') {
         const status = response.status();
         if (status >= 400) {
@@ -120,7 +102,6 @@ export class MonitoredPage {
 
       return response;
     } catch (error) {
-      // Don't wrap our own errors
       if (isTaskError(error)) throw error;
 
       if (error instanceof Error) {
@@ -130,10 +111,7 @@ export class MonitoredPage {
     }
   }
 
-  /**
-   * Wait for navigation to complete.
-   * @throws NavigationFailureError on timeout
-   */
+  /** Throws NavigationFailureError on timeout. */
   async waitForNavigation(options?: WaitForNavigationOptions): ReturnType<Page['waitForNavigation']> {
     const timeout = options?.timeout ?? this.state.defaultNavigationTimeout;
 
@@ -410,12 +388,6 @@ export class MonitoredPage {
   }
 }
 
-/**
- * Creates a monitored page wrapper for automatic failure detection.
- * @param page - The Playwright Page instance to wrap
- * @param taskName - Name of the task using this page
- * @returns A MonitoredPage instance
- */
 export function createMonitoredPage(page: Page, taskName: string): MonitoredPage {
   return new MonitoredPage(page, { taskName });
 }

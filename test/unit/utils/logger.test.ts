@@ -1,11 +1,3 @@
-/**
- * Unit tests for Logger utility.
- *
- * Tests structured logging with levels and formatting.
- *
- * @module test/unit/utils/logger.test
- */
-
 import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert';
 import { LogLevel, createLogger, logger } from '../../../src/server/utils/logger';
@@ -40,7 +32,6 @@ describe('Logger', () => {
   describe('createLogger factory', () => {
     it('should create logger with default config', () => {
       const log = createLogger();
-      // Default level is INFO, so DEBUG should not log
       log.debug('test');
       assert.strictEqual(consoleLogSpy.mock.callCount(), 0);
     });
@@ -55,7 +46,7 @@ describe('Logger', () => {
       const log = createLogger({ timestamps: false });
       log.info('test');
       const output = consoleLogSpy.mock.calls[0].arguments[0];
-      assert.ok(!output.includes('[20')); // Should not have timestamp
+      assert.ok(!output.includes('[20'));
     });
   });
 
@@ -119,8 +110,7 @@ describe('Logger', () => {
       const log = createLogger({ level: LogLevel.INFO, timestamps: true });
       log.info('test message');
       const output = consoleLogSpy.mock.calls[0].arguments[0];
-      // ISO timestamp format: YYYY-MM-DDTHH:MM:SS
-      assert.ok(output.match(/\[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/));
+          assert.ok(output.match(/\[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/));
     });
 
     it('should exclude timestamp when disabled', () => {
@@ -200,7 +190,6 @@ describe('Logger', () => {
       const log = createLogger({ level: LogLevel.INFO, timestamps: false });
       log.info('test', {});
       const output = consoleLogSpy.mock.calls[0].arguments[0];
-      // Should not include empty JSON object
       assert.ok(!output.includes('{}'));
     });
   });
@@ -208,10 +197,10 @@ describe('Logger', () => {
   describe('configure', () => {
     it('should update config after creation', () => {
       const log = createLogger({ level: LogLevel.INFO });
-      log.debug('before'); // Should not log
+      log.debug('before');
 
       log.configure({ level: LogLevel.DEBUG });
-      log.debug('after'); // Should log
+      log.debug('after');
 
       assert.strictEqual(consoleLogSpy.mock.callCount(), 1);
     });
@@ -250,8 +239,8 @@ describe('Logger', () => {
       const parent = createLogger({ level: LogLevel.WARN });
       const child = parent.child('Child');
 
-      child.info('should not log'); // INFO < WARN
-      child.warn('should log'); // WARN >= WARN
+      child.info('should not log');
+      child.warn('should log');
 
       assert.strictEqual(consoleLogSpy.mock.callCount(), 0);
       assert.strictEqual(consoleWarnSpy.mock.callCount(), 1);

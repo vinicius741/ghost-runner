@@ -4,11 +4,14 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-// Colors for output
+const ANSI_CYAN = '\x1b[36m';
+const ANSI_GREEN = '\x1b[32m';
+const ANSI_RESET = '\x1b[0m';
+
 const colors = {
-    server: '\x1b[36m', // Cyan
-    frontend: '\x1b[32m', // Green
-    reset: '\x1b[0m'
+    server: ANSI_CYAN,
+    frontend: ANSI_GREEN,
+    reset: ANSI_RESET
 };
 
 type ColorKey = keyof typeof colors;
@@ -54,20 +57,16 @@ const frontendPort = 5173;
 console.log(`Backend API will run on http://localhost:${apiPort}`);
 console.log(`Frontend dev server will run on http://localhost:${frontendPort}`);
 
-// Start Backend only (serves both API and built frontend)
 const server = startProcess('Server', 'pnpx', ['tsx', 'src/server/index.ts'], process.cwd(), colors.server);
 
-// Start Frontend dev server after backend is ready (checked via health endpoint)
 let frontend: ChildProcess | undefined;
 const startFrontend = (): void => {
     frontend = startProcess('Frontend', 'pnpm', ['run', 'dev'], path.join(process.cwd(), 'frontend'), colors.frontend);
-    // Attach exit handler after frontend starts
     frontend.on('close', (code: number | null) => handleChildExit('Frontend', code));
 };
 
-// Poll backend health endpoint before starting frontend
 const maxRetries = 15;
-const healthCheckInterval = 500; // 500ms between checks
+const healthCheckIntervalMs = 500;
 let retryCount = 0;
 
 const checkBackendHealth = async (): Promise<void> => {
@@ -83,20 +82,17 @@ const checkBackendHealth = async (): Promise<void> => {
 
     retryCount++;
     if (retryCount < maxRetries) {
-        setTimeout(checkBackendHealth, healthCheckInterval);
+        setTimeout(checkBackendHealth, healthCheckIntervalMs);
     } else {
         console.warn(`${colors.reset}Backend health check failed after ${maxRetries} attempts. Starting frontend anyway...${colors.reset}`);
         startFrontend();
     }
 };
 
-// Start health check after a brief delay to let backend begin initialization
-setTimeout(checkBackendHealth, 500);
+setTimeout(checkBackendHealth, healthCheckIntervalMs);
 
-// Handle termination
 const cleanup = (): void => {
     console.log('\nStopping services...');
-    // Kill backend server
     const killServer = () => {
         if (server.pid !== undefined) {
             try {
@@ -112,7 +108,6 @@ const cleanup = (): void => {
     };
     killServer();
 
-    // Kill frontend dev server
     const killFrontend = () => {
         if (frontend?.pid !== undefined) {
             try {
@@ -131,7 +126,6 @@ const cleanup = (): void => {
     process.exit();
 };
 
-// Handle early exits from child processes
 const handleChildExit = (name: string, code: number | null): void => {
     if (code !== 0 && code !== null) {
         const colorName = name.toLowerCase() as ColorKey;

@@ -1,12 +1,3 @@
-/**
- * Custom error types for task failure detection.
- * These errors provide structured context about what went wrong during task execution.
- */
-
-/**
- * Base class for all task-related errors.
- * Includes timestamp and task name for tracking.
- */
 export abstract class TaskError extends Error {
   readonly timestamp: string;
   readonly taskName: string;
@@ -20,9 +11,6 @@ export abstract class TaskError extends Error {
     this.errorType = errorType;
   }
 
-  /**
-   * Serializes the error to a plain object for JSON encoding.
-   */
   toJSON() {
     return {
       name: this.name,
@@ -34,16 +22,10 @@ export abstract class TaskError extends Error {
     };
   }
 
-  /**
-   * Subclasses must implement to provide error-specific context.
-   */
   protected abstract getContext(): Record<string, unknown>;
 }
 
-/**
- * Thrown when a selector cannot be found within the timeout period.
- * Indicates that the website structure may have changed.
- */
+/** A selector that never appears usually means the website structure changed. */
 export class ElementNotFoundError extends TaskError {
   readonly selector: string;
   readonly timeout: number;
@@ -68,10 +50,7 @@ export class ElementNotFoundError extends TaskError {
   }
 }
 
-/**
- * Thrown when navigation fails (goto, waitForNavigation, etc.).
- * Indicates network issues or website structure changes.
- */
+/** Navigation failures are either network problems or a changed website. */
 export class NavigationFailureError extends TaskError {
   readonly url: string;
   readonly details?: string;
@@ -96,9 +75,6 @@ export class NavigationFailureError extends TaskError {
   }
 }
 
-/**
- * Thrown when a task takes longer than the maximum allowed time.
- */
 export class TaskTimeoutError extends TaskError {
   readonly timeout: number;
   readonly unit: string;
@@ -117,9 +93,6 @@ export class TaskTimeoutError extends TaskError {
   }
 }
 
-/**
- * Utility to check if an error is one of our custom TaskError types.
- */
 export function isTaskError(error: unknown): error is TaskError {
   return (
     error instanceof ElementNotFoundError ||

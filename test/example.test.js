@@ -1,9 +1,4 @@
-/**
- * Example backend tests.
- *
- * Keep this file CommonJS so `pnpm test` works with the current Node test runner config.
- */
-
+// Stays CommonJS: `pnpm test` runs it with the current Node test runner config.
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
 

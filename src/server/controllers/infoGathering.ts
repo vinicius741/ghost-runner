@@ -1,23 +1,15 @@
-/**
- * Info Gathering controller - manages task result data persistence.
- * Results are stored in info-gathering.json in the root directory.
- */
-
 import { promises as fs } from 'fs';
 import type { Request, Response } from 'express';
 import type { Server } from 'socket.io';
 import { INFO_GATHERING_FILE } from '../config';
 import { handleControllerError, getErrorMessage } from '../utils/errorHandler';
 
-// Constants
-const DEFAULT_TTL_MS = 604800000; // 7 days in milliseconds
+const DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const STORAGE_VERSION = 1;
 const MAX_TASK_NAME_LENGTH = 100;
 const VALID_TASK_NAME_PATTERN = /^[a-zA-Z0-9_-]+$/;
 
-/**
- * Validates that a string is a valid ISO 8601 date string.
- */
+// Requires the canonical toISOString form (UTC with milliseconds), not any parseable date.
 function isValidISODate(value: string): boolean {
   if (typeof value !== 'string') return false;
   const date = new Date(value);
@@ -25,8 +17,7 @@ function isValidISODate(value: string): boolean {
 }
 
 /**
- * Validates task name to prevent path traversal and injection attacks.
- * Returns the validated name or throws an error.
+ * The character whitelist keeps names safe for file paths (no path traversal).
  */
 export function validateTaskName(taskName: unknown): string {
   if (typeof taskName !== 'string') {
@@ -42,7 +33,7 @@ export function validateTaskName(taskName: unknown): string {
 }
 
 /**
- * Escapes HTML special characters to prevent XSS attacks.
+ * Output is rendered as HTML, so every value must be escaped to prevent XSS.
  */
 export function escapeHtml(unsafe: unknown): string {
   if (typeof unsafe !== 'string') {
@@ -56,9 +47,6 @@ export function escapeHtml(unsafe: unknown): string {
     .replace(/'/g, '&#039;');
 }
 
-/**
- * Recursively escapes all string values in an object to prevent XSS.
- */
 export function sanitizeData(data: unknown): unknown {
   if (data === null || data === undefined) {
     return data;
@@ -79,17 +67,12 @@ export function sanitizeData(data: unknown): unknown {
   return data;
 }
 
-/**
- * Data structure for the info-gathering.json file.
- */
+/** On-disk shape of info-gathering.json. */
 interface InfoGatheringData {
   version: number;
   tasks: Record<string, TaskResultEntry>;
 }
 
-/**
- * Single task result entry.
- */
 export interface TaskResultEntry {
   taskName: string;
   category: string;
@@ -103,9 +86,7 @@ export interface TaskResultEntry {
   };
 }
 
-/**
- * Simple file lock to prevent concurrent write conflicts.
- */
+/** Serialises read-modify-write cycles on info-gathering.json across concurrent requests. */
 class FileLock {
   private locked = false;
   private waitQueue: Array<() => void> = [];
@@ -132,21 +113,17 @@ class FileLock {
 
 const fileLock = new FileLock();
 
-/**
- * Cleans up expired entries from the tasks object.
- */
 function cleanupExpiredTasks(tasks: Record<string, TaskResultEntry>): Record<string, TaskResultEntry> {
   const now = Date.now();
   const cleaned: Record<string, TaskResultEntry> = {};
 
   for (const [key, task] of Object.entries(tasks)) {
-    // Skip if expiresAt is missing or invalid
+    // Entries without a valid expiresAt never expire.
     if (!task.expiresAt || !isValidISODate(task.expiresAt)) {
       cleaned[key] = task;
       continue;
     }
 
-    // Check if expired
     const expiryDate = new Date(task.expiresAt).getTime();
     if (expiryDate > now) {
       cleaned[key] = task;
@@ -156,14 +133,10 @@ function cleanupExpiredTasks(tasks: Record<string, TaskResultEntry>): Record<str
   return cleaned;
 }
 
-/**
- * Reads all task results from the JSON file.
- */
 async function readInfoGatheringFile(): Promise<InfoGatheringData> {
   try {
     const content = await fs.readFile(INFO_GATHERING_FILE, 'utf-8');
     const data = JSON.parse(content) as InfoGatheringData;
-    // Ensure version field exists
     if (typeof data.version !== 'number') {
       data.version = STORAGE_VERSION;
     }
@@ -176,15 +149,11 @@ async function readInfoGatheringFile(): Promise<InfoGatheringData> {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
       return { version: STORAGE_VERSION, tasks: {} };
     }
-    // Log unexpected errors and return empty structure
     console.error('Error reading info-gathering file:', error);
     return { version: STORAGE_VERSION, tasks: {} };
   }
 }
 
-/**
- * Writes task results to the JSON file with file locking.
- */
 async function writeInfoGatheringFile(data: InfoGatheringData): Promise<void> {
   await fileLock.acquire();
   try {
@@ -194,21 +163,12 @@ async function writeInfoGatheringFile(data: InfoGatheringData): Promise<void> {
   }
 }
 
-/**
- * Stores a task result from an info-gathering task execution.
- *
- * @param taskName - Name of the task
- * @param data - The data returned by the task
- * @param metadata - Task metadata (category, displayName, dataType, ttl)
- * @param io - Optional Socket.io server instance for emitting events
- */
 export async function storeInfoGatheringResult(
   taskName: string,
   data: unknown,
   metadata: { category?: string; displayName?: string; dataType?: string; ttl?: number; renderedBy?: string },
   io?: Server
 ): Promise<TaskResultEntry> {
-  // Validate task name
   const validatedTaskName = validateTaskName(taskName);
 
   const fileData = await readInfoGatheringFile();
@@ -220,7 +180,6 @@ export async function storeInfoGatheringResult(
   const now = new Date();
   const expiresAt = new Date(now.getTime() + ttl).toISOString();
 
-  // Validate and sanitize the data
   const sanitizedData = sanitizeData(data);
   const sanitizedCategory = escapeHtml(metadata.category || 'Uncategorized');
   const sanitizedDisplayName = escapeHtml(metadata.displayName || validatedTaskName);
@@ -241,7 +200,6 @@ export async function storeInfoGatheringResult(
   fileData.tasks[validatedTaskName] = entry;
   await writeInfoGatheringFile(fileData);
 
-  // Emit Socket.io event
   if (io) {
     io.emit('info-data-updated', { result: entry });
   }
@@ -249,16 +207,11 @@ export async function storeInfoGatheringResult(
   return entry;
 }
 
-/**
- * Controller function: GET /api/info-gathering
- * Retrieves all stored task results, filtering out expired entries.
- */
 export const getInfoGatheringData = async (req: Request, res: Response): Promise<void> => {
   try {
     const data = await readInfoGatheringFile();
     const now = Date.now();
 
-    // Filter expired results
     const activeResults = Object.values(data.tasks).filter(
       (task) => !task.expiresAt || !isValidISODate(task.expiresAt) || new Date(task.expiresAt).getTime() > now
     );
@@ -269,15 +222,10 @@ export const getInfoGatheringData = async (req: Request, res: Response): Promise
   }
 };
 
-/**
- * Controller function: DELETE /api/info-gathering/:taskName
- * Clears a specific task result.
- */
 export const clearTaskResult = async (req: Request, res: Response): Promise<void> => {
   try {
     const { taskName } = req.params;
 
-    // Validate task name to prevent path traversal
     const validatedTaskName = validateTaskName(taskName);
 
     const data = await readInfoGatheringFile();
@@ -299,10 +247,6 @@ export const clearTaskResult = async (req: Request, res: Response): Promise<void
   }
 };
 
-/**
- * Controller function: DELETE /api/info-gathering
- * Clears all task results.
- */
 export const clearAllResults = async (req: Request, res: Response): Promise<void> => {
   try {
     await writeInfoGatheringFile({ version: STORAGE_VERSION, tasks: {} });

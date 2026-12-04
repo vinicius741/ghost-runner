@@ -1,4 +1,3 @@
-// Type definitions for libraries without types
 import { Server } from 'socket.io';
 
 declare module 'cron-parser' {
@@ -27,7 +26,6 @@ declare module 'cron-parser' {
   export function parseExpression(expression: string, options?: ParserOptions): CronExpression;
 }
 
-// Extend Express Application to include socket.io instance
 declare global {
   namespace Express {
     interface Application {

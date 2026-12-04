@@ -10,10 +10,6 @@ export interface NextTaskState {
   remainingMs: number | null;
 }
 
-/**
- * Polls the scheduler for the next queued task while it is running and
- * ticks a once-per-second countdown toward it.
- */
 export function useNextTask(schedulerRunning: boolean): NextTaskState {
   const [nextTask, setNextTask] = useState<NextTask | null>(null);
   const [now, setNow] = useState(() => Date.now());

@@ -1,16 +1,3 @@
-/**
- * Settings Manager - manages application settings including geolocation,
- * browser mode, browser configuration, and authentication.
- *
- * Refactored in Phase 2 to use extracted sections:
- * - GeolocationSection for location settings
- * - BrowserModeSection for headless mode
- * - BrowserConfigSection for browser channel and executable path
- * - AuthenticationSection for session management
- *
- * Related: Development Execution Plan Task 2.3.9
- */
-
 import { useState, useEffect } from 'react';
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -29,9 +16,6 @@ export interface SettingsManagerProps {
   onLog?: (message: string, type: 'normal' | 'error' | 'system') => void;
 }
 
-/**
- * Main SettingsManager component.
- */
 export function SettingsManager({ onSettingsSaved, onLog }: SettingsManagerProps) {
   const [settings, setSettings] = useState<Settings>({
     geolocation: { ...DEFAULT_LOCATION },

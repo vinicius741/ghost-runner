@@ -54,7 +54,6 @@ export function buildNextTaskLabel(state: GlobalState): string {
     return `${state.trayState.nextTask.task} in ${formatDuration(delayMs)}`;
 }
 
-// Helper to build task submenu for a given delay
 function buildTaskSubmenu(
     state: GlobalState,
     tasks: TaskSummary[],
@@ -89,14 +88,11 @@ export function updateTrayPresentation(state: GlobalState, rebuildMenu = true): 
 
     const queueOnceMenu: MenuItemConstructorOptions[] = sortedTasks.length > 0
         ? [
-            // Standard presets
             ...TRAY_SCHEDULE_PRESETS_MS.map((preset) => ({
                 label: preset.label,
                 submenu: buildTaskSubmenu(state, sortedTasks, preset.delay)
             })),
-            // Separator before custom
             { type: 'separator' },
-            // Custom delays submenu
             {
                 label: 'Custom delay...',
                 submenu: TRAY_CUSTOM_DELAYS_MS.map((custom) => ({

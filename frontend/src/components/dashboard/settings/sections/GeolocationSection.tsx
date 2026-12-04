@@ -1,7 +1,3 @@
-/**
- * Location settings: coordinates, browser-based detection, and a map.
- */
-
 import { Button } from '@/components/ui/button';
 import { Loader2, LocateFixed } from 'lucide-react';
 import { useGeolocation } from '../hooks/useGeolocation';

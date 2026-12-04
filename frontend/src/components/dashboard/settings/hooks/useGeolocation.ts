@@ -1,69 +1,32 @@
-/**
- * Geolocation Hook for Settings Manager
- *
- * Manages geolocation detection and state for the settings panel.
- * Extracted from SettingsManager.tsx for reusability.
- *
- * Related: Development Execution Plan Task 2.3.8
- */
-
 import { useState, useCallback } from 'react';
 import type { GeolocationSettings, Settings } from '@/types';
 import { DEFAULT_LOCATION } from '@/types';
 import axios from 'axios';
 
+const CACHED_POSITION_MAX_AGE_MS = 60 * 1000;
+
 export interface UseGeolocationResult {
-  /** Current geolocation settings */
   geolocation: GeolocationSettings;
-  /** Whether currently detecting location */
   isDetecting: boolean;
-  /** Whether currently saving location */
   isSaving: boolean;
-  /** Update geolocation field */
   updateGeo: (field: keyof GeolocationSettings, value: string | number) => void;
-  /** Set geolocation settings directly */
   setGeolocation: (geo: GeolocationSettings) => void;
-  /** Detect current location using browser geolocation API */
   detectLocation: () => Promise<void>;
-  /** Set detecting state */
   setIsDetecting: (detecting: boolean) => void;
-  /** Set saving state */
   setIsSaving: (saving: boolean) => void;
 }
 
 export interface UseGeolocationOptions {
-  /** Callback when settings need to be saved */
   onSave?: (settings: Settings) => Promise<boolean>;
-  /** Callback when save completes successfully */
   onSaved?: () => void;
   /**
-   * Callback when a location (precise or IP-based fallback) has been detected.
-   * The caller must propagate this to whatever state feeds the UI — the hook's
-   * internal geolocation state is not rendered anywhere.
+   * Fires for both precise and IP-based fallback locations. The caller must
+   * propagate the value to the UI state; the hook's own state is not rendered.
    */
   onDetected?: (geolocation: GeolocationSettings) => void;
-  /** Callback for logging */
   onLog?: (message: string, type: 'normal' | 'error' | 'system') => void;
 }
 
-/**
- * Hook for managing geolocation settings and detection.
- *
- * @param options - Configuration options
- * @returns Geolocation state and methods
- *
- * @example
- * const {
- *   geolocation,
- *   isDetecting,
- *   updateGeo,
- *   detectLocation
- * } = useGeolocation({
- *   onSave: saveSettings,
- *   onSaved: handleSettingsSaved,
- *   onLog: logMessage
- * });
- */
 export function useGeolocation(options: UseGeolocationOptions = {}): UseGeolocationResult {
   const { onSave, onSaved, onDetected, onLog } = options;
 
@@ -71,9 +34,6 @@ export function useGeolocation(options: UseGeolocationOptions = {}): UseGeolocat
   const [isDetecting, setIsDetecting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  /**
-   * Update a single geolocation field with validation.
-   */
   const updateGeo = useCallback((field: keyof GeolocationSettings, value: string | number): void => {
     const numValue = typeof value === 'string' ? parseFloat(value) : value;
     setGeolocationState((prev) => ({
@@ -82,9 +42,6 @@ export function useGeolocation(options: UseGeolocationOptions = {}): UseGeolocat
     }));
   }, []);
 
-  /**
-   * Set geolocation settings directly.
-   */
   const setGeolocation = useCallback((geo: GeolocationSettings): void => {
     setGeolocationState(geo);
   }, []);
@@ -110,9 +67,6 @@ export function useGeolocation(options: UseGeolocationOptions = {}): UseGeolocat
     }
   };
 
-  /**
-   * Get a user-friendly error message for geolocation errors.
-   */
   const getGeolocationErrorMessage = (error: GeolocationPositionError): string => {
     switch (error.code) {
       case error.PERMISSION_DENIED:
@@ -126,11 +80,8 @@ export function useGeolocation(options: UseGeolocationOptions = {}): UseGeolocat
     }
   };
 
-  /**
-   * Detect current location using browser geolocation API.
-   * Automatically saves the detected location.
-   * Uses a fallback strategy: tries high accuracy first, then low accuracy.
-   */
+  // Order: high accuracy, then low accuracy after a timeout, then IP-based location
+  // (Electron only). The IP fallback is never tried in a regular browser.
   const detectLocation = useCallback(async (): Promise<void> => {
     if (!navigator.geolocation) {
       onLog?.('Geolocation is not supported by your browser', 'error');
@@ -149,7 +100,6 @@ export function useGeolocation(options: UseGeolocationOptions = {}): UseGeolocat
       onDetected?.(newGeo);
       setIsDetecting(false);
 
-      // Automatically save the detected location
       if (onSave) {
         setIsSaving(true);
         try {
@@ -208,7 +158,6 @@ export function useGeolocation(options: UseGeolocationOptions = {}): UseGeolocat
       const errorMessage = getGeolocationErrorMessage(error);
 
       if (!isFallback && error.code === error.TIMEOUT) {
-        // Try again with lower accuracy and longer timeout as fallback
         onLog?.('High accuracy location timed out, trying faster method...', 'system');
         navigator.geolocation.getCurrentPosition(
           handleSuccess,
@@ -224,7 +173,7 @@ export function useGeolocation(options: UseGeolocationOptions = {}): UseGeolocat
           {
             enableHighAccuracy: false,
             timeout: 20000,
-            maximumAge: 60000, // Allow cached position up to 1 minute
+            maximumAge: CACHED_POSITION_MAX_AGE_MS,
           }
         );
       } else {
@@ -238,7 +187,6 @@ export function useGeolocation(options: UseGeolocationOptions = {}): UseGeolocat
       }
     };
 
-    // First attempt with high accuracy
     navigator.geolocation.getCurrentPosition(
       handleSuccess,
       (error) => handleError(error, false),

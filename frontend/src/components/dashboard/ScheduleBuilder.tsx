@@ -14,6 +14,9 @@ import {
   type ScheduleConfigState,
 } from './schedule-builder';
 
+const MS_PER_MINUTE = 60 * 1000;
+const MS_PER_HOUR = 60 * MS_PER_MINUTE;
+
 export interface NormalizedOnceDelay {
   delayHours: number;
   delayMinutes: number;
@@ -57,32 +60,27 @@ export function ScheduleBuilder({
   const [selectedTask, setSelectedTask] = useState<string>('');
   const [cronTab, setCronTab] = useState<CronTab>('once');
 
-  // Schedule configuration state
   const [config, setConfig] = useState<ScheduleConfigState>({
-    // Cron inputs
     minutes: 15,
     hourlyMinute: 0,
     dailyTime: '12:00',
-    // One-time inputs
     delayHours: 1,
     delayMinutes: 0,
   });
 
   const [cronPreview, setCronPreview] = useState('* * * * *');
 
-  // Calculate the preview time for one-time tasks
   /* eslint-disable react-hooks/purity */
   const executeAtTime = useMemo(() => {
     const normalizedDelay = normalizeOnceDelay(config.delayHours, config.delayMinutes);
     const now = Date.now();
-    return new Date(now + (normalizedDelay.delayHours * 3600000) + (normalizedDelay.delayMinutes * 60000)).toLocaleTimeString(
+    return new Date(now + (normalizedDelay.delayHours * MS_PER_HOUR) + (normalizedDelay.delayMinutes * MS_PER_MINUTE)).toLocaleTimeString(
       [],
       { hour: '2-digit', minute: '2-digit' }
     );
   }, [config.delayHours, config.delayMinutes]);
   /* eslint-enable react-hooks/purity */
 
-  // Update cron preview based on selected tab and inputs
   useEffect(() => {
     let cron = '* * * * *';
     if (cronTab === 'minutes') {
@@ -105,7 +103,7 @@ export function ScheduleBuilder({
       const normalizedDelay = normalizeOnceDelay(config.delayHours, config.delayMinutes);
       const now = new Date();
       const executeAt = new Date(
-        now.getTime() + (normalizedDelay.delayHours * 60 * 60 * 1000) + (normalizedDelay.delayMinutes * 60 * 1000)
+        now.getTime() + (normalizedDelay.delayHours * MS_PER_HOUR) + (normalizedDelay.delayMinutes * MS_PER_MINUTE)
       );
       onAddSchedule(selectedTask, undefined, executeAt.toISOString());
     } else {

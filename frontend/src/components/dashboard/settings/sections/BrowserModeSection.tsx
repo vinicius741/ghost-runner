@@ -1,7 +1,3 @@
-/**
- * Headless / visible browser toggle.
- */
-
 import { cn } from '@/lib/utils';
 
 export interface BrowserModeSectionProps {
@@ -9,9 +5,6 @@ export interface BrowserModeSectionProps {
   onHeadlessChange: (headless: boolean) => void;
 }
 
-/**
- * Rendered inside the Browser settings section as a single switch row.
- */
 export function BrowserModeSection({ headless, onHeadlessChange }: BrowserModeSectionProps) {
   return (
     <div className="flex items-center justify-between gap-4">
