@@ -1,0 +1,48 @@
+diff --git a/src/server/controllers/infoGathering.ts b/src/server/controllers/infoGathering.ts
+index 51dad7c..713c62e 100644
+--- a/src/server/controllers/infoGathering.ts
++++ b/src/server/controllers/infoGathering.ts
+@@ -13,7 +13,7 @@ import { handleControllerError, getErrorMessage } from '../utils/errorHandler';
+ const DEFAULT_TTL_MS = 604800000; // 7 days in milliseconds
+ const STORAGE_VERSION = 1;
+ const MAX_TASK_NAME_LENGTH = 100;
+-const VALID_TASK_NAME_PATTERN = /^[a-zA-Z0-9_-]+$/;
++const VALID_TASK_NAME_PATTERN = /^(?!.*\.\.)[a-zA-Z0-9_.-]+$/;
+ 
+ /**
+  * Validates that a string is a valid ISO 8601 date string.
+diff --git a/src/server/utils/taskValidators.ts b/src/server/utils/taskValidators.ts
+index 3b4b0c5..1082dc2 100644
+--- a/src/server/utils/taskValidators.ts
++++ b/src/server/utils/taskValidators.ts
+@@ -24,7 +24,7 @@
+ export function isValidTaskName(taskName: string): boolean {
+   // Task names should be alphanumeric with hyphens and underscores only
+   // Forward slashes are NOT allowed to prevent path traversal attacks
+-  const validPattern = /^[a-zA-Z0-9_-]+$/;
++  const validPattern = /^[a-zA-Z0-9_.-]+$/;
+   return (
+     validPattern.test(taskName) &&
+     taskName.length > 0 &&
+@@ -97,7 +97,7 @@ export function hasNoPathTraversal(taskName: string): boolean {
+   ];
+ 
+   const lowerName = taskName.toLowerCase();
+-  return !pathTraversalPatterns.some(pattern => lowerName.includes(pattern));
++  return !lowerName.includes('..') && !pathTraversalPatterns.some(pattern => lowerName.includes(pattern));
+ }
+ 
+ /**
+diff --git a/src/server/validators/taskValidators.ts b/src/server/validators/taskValidators.ts
+index 0fab04f..4b2df17 100644
+--- a/src/server/validators/taskValidators.ts
++++ b/src/server/validators/taskValidators.ts
+@@ -26,7 +26,7 @@ export const taskNameSchema = z
+   .string()
+   .min(1, 'Task name is required')
+   .max(100, 'Task name must be 100 characters or less')
+-  .regex(/^[a-zA-Z0-9_-]+$/, 'Task name can only contain letters, numbers, hyphens, and underscores')
++  .regex(/^[a-zA-Z0-9_.-]+$/, 'Task name can only contain letters, numbers, hyphens, and underscores')
+   .refine(
+     (name) => !name.includes('..') && !name.includes('/') && !name.includes('\\'),
+     'Task name contains invalid path traversal sequences'

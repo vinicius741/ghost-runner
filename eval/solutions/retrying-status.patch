@@ -1,0 +1,75 @@
+diff --git a/shared/types/task.ts b/shared/types/task.ts
+index 30812d7..5f78f5d 100644
+--- a/shared/types/task.ts
++++ b/shared/types/task.ts
+@@ -66,7 +66,7 @@ export interface LogEntry {
+  * Valid task status values.
+  * Tasks emit these statuses via stdout markers: [TASK_STATUS:STATUS]
+  */
+-export type TaskStatus = 'STARTED' | 'COMPLETED' | 'COMPLETED_WITH_DATA' | 'FAILED';
++export type TaskStatus = 'STARTED' | 'COMPLETED' | 'COMPLETED_WITH_DATA' | 'FAILED' | 'RETRYING';
+ 
+ /**
+  * Valid data type options for info-gathering task results.
+@@ -92,6 +92,7 @@ export interface InfoGatheringMetadata {
+  * Parsed task status data from stdout markers.
+  */
+ export interface TaskStatusData {
++  attempt?: number;
+   /** Task name (may be updated during execution) */
+   taskName?: string;
+   /** ISO timestamp of status */
+@@ -147,7 +148,7 @@ export interface TaskFailedPayload {
+  * Type guard for valid task status values.
+  */
+ export function isValidTaskStatus(status: string): status is TaskStatus {
+-  return status === 'STARTED' || status === 'COMPLETED' || status === 'COMPLETED_WITH_DATA' || status === 'FAILED';
++  return status === 'STARTED' || status === 'COMPLETED' || status === 'COMPLETED_WITH_DATA' || status === 'FAILED' || status === 'RETRYING';
+ }
+ 
+ /**
+diff --git a/src/core/taskReporter.ts b/src/core/taskReporter.ts
+index 21bb5e5..b36e259 100644
+--- a/src/core/taskReporter.ts
++++ b/src/core/taskReporter.ts
+@@ -64,6 +64,10 @@ export function reportTaskStarted(taskName: string): void {
+   emitStatus('STARTED', taskName);
+ }
+ 
++export function reportTaskRetrying(taskName: string, attempt: number): void {
++  console.log(`${STATUS_PREFIX}RETRYING]${JSON.stringify({ taskName, attempt })}`);
++}
++
+ /**
+  * Reports that a task completed successfully.
+  * @param taskName - Name of the task
+diff --git a/src/server/services/TaskExecutionService.ts b/src/server/services/TaskExecutionService.ts
+index fddfd5f..ef1f5b1 100644
+--- a/src/server/services/TaskExecutionService.ts
++++ b/src/server/services/TaskExecutionService.ts
+@@ -283,6 +283,12 @@ export class TaskExecutionService {
+         this.emitLog(`[Task: ${currentTaskName}] ✓ Completed with data`, 'info', onLog, io);
+         break;
+ 
++      case 'RETRYING':
++        if (io) {
++          io.emit('task-retrying', { taskName: currentTaskName, attempt: data.attempt });
++        }
++        break;
++
+       case 'FAILED':
+         // Record the failure and emit events
+         void this.recordFailure(currentTaskName, data, io, onStatus, onLog);
+diff --git a/src/server/utils/taskParser.ts b/src/server/utils/taskParser.ts
+index 3d4993d..3c974d8 100644
+--- a/src/server/utils/taskParser.ts
++++ b/src/server/utils/taskParser.ts
+@@ -151,7 +151,7 @@ export function extractStatus(line: string): string | null {
+  * ```
+  */
+ export function createStatusMarker(
+-  status: 'STARTED' | 'COMPLETED' | 'COMPLETED_WITH_DATA' | 'FAILED',
++  status: 'STARTED' | 'COMPLETED' | 'COMPLETED_WITH_DATA' | 'FAILED' | 'RETRYING',
+   data?: TaskStatusData
+ ): string {
+   const jsonPart = data && Object.keys(data).length > 0 ? JSON.stringify(data) : '';

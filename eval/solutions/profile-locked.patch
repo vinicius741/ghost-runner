@@ -1,0 +1,22 @@
+diff --git a/src/config/browserConfig.ts b/src/config/browserConfig.ts
+index a4ec804..cd25283 100644
+--- a/src/config/browserConfig.ts
++++ b/src/config/browserConfig.ts
+@@ -80,6 +80,17 @@ export function removeStaleLockFiles(profileDir: string, baseUserDataDir: string
+   }
+ }
+ 
++export function isProfileLocked(profileDir: string): boolean {
++  return ['SingletonLock', 'SingletonSocket', 'SingletonCookie', 'lockfile'].some((name) => {
++    try {
++      fs.lstatSync(path.join(profileDir, name));
++      return true;
++    } catch {
++      return false;
++    }
++  });
++}
++
+ /**
+  * Terminates leftover browser processes still bound to the given profile directory.
+  * Only processes launched with this app's exact `--user-data-dir` are matched, so

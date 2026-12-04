@@ -1,0 +1,33 @@
+diff --git a/src/config/runtimePaths.ts b/src/config/runtimePaths.ts
+index 60611a6..e13fe84 100644
+--- a/src/config/runtimePaths.ts
++++ b/src/config/runtimePaths.ts
+@@ -91,6 +91,7 @@ export const SETTINGS_FILE = path.join(DATA_ROOT, 'settings.json');
+ export const SCHEDULE_FILE = path.join(DATA_ROOT, 'schedule.json');
+ export const FAILURES_FILE = path.join(DATA_ROOT, 'failures.json');
+ export const INFO_GATHERING_FILE = path.join(DATA_ROOT, 'info-gathering.json');
++export const RUN_HISTORY_FILE = path.join(DATA_ROOT, 'run-history.json');
+ export const LOG_FILE = path.join(DATA_ROOT, 'scheduler.log');
+ export const FAILURE_ARTIFACTS_DIR = path.join(DATA_ROOT, 'failure-artifacts');
+ 
+@@ -126,6 +127,7 @@ export const BUNDLED_SETTINGS_FILE = path.join(APP_ROOT, 'settings.json');
+ export const BUNDLED_SCHEDULE_FILE = path.join(APP_ROOT, 'schedule.json');
+ export const BUNDLED_FAILURES_FILE = path.join(APP_ROOT, 'failures.json');
+ export const BUNDLED_INFO_GATHERING_FILE = path.join(APP_ROOT, 'info-gathering.json');
++export const BUNDLED_RUN_HISTORY_FILE = path.join(APP_ROOT, 'run-history.json');
+ 
+ export type TaskRootSearchOrder = 'writable-first' | 'bundled-first';
+ 
+@@ -209,6 +211,12 @@ export function initializeRuntimeStorage(): void {
+     ensureJsonFile(INFO_GATHERING_FILE, DEFAULT_INFO_GATHERING);
+   }
+ 
++  if (!fs.existsSync(RUN_HISTORY_FILE) && fs.existsSync(BUNDLED_RUN_HISTORY_FILE)) {
++    fs.copyFileSync(BUNDLED_RUN_HISTORY_FILE, RUN_HISTORY_FILE);
++  } else {
++    ensureJsonFile(RUN_HISTORY_FILE, []);
++  }
++
+   ensureTextFile(LOG_FILE, '');
+ 
+   initialized = true;
