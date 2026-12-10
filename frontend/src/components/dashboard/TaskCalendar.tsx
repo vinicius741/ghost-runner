@@ -20,6 +20,8 @@ const localizer = dateFnsLocalizer({
   locales,
 });
 
+const DEFAULT_EVENT_DURATION_MS = 30 * 60 * 1000;
+
 interface ScheduleItem {
   task: string;
   cron?: string;
@@ -50,12 +52,7 @@ export function TaskCalendar({ schedule, onDeleteSchedule }: TaskCalendarProps) 
   const events = useMemo(() => {
     const generatedEvents: CalendarEvent[] = [];
 
-    // Determine the range to generate events for
-    // For simplicity, we generate for the current month/week +/- 1 month to handle navigation
-    // Better approach: generate for the currently visible range based on 'date' and 'view'
-    // But react-big-calendar doesn't pass the range to props easily unless we use onRangeChange.
-    // Let's generate for current year to be safe, or just 3 months around 'date'.
-
+    // Generate a window around the visible date so navigating does not need a re-fetch.
     const startRange = new Date(date);
     startRange.setMonth(startRange.getMonth() - 1);
     startRange.setDate(1);
@@ -72,7 +69,7 @@ export function TaskCalendar({ schedule, onDeleteSchedule }: TaskCalendarProps) 
           title: item.task,
           taskName: item.task,
           start: d,
-          end: new Date(d.getTime() + 30 * 60 * 1000), // Default 30 min duration
+          end: new Date(d.getTime() + DEFAULT_EVENT_DURATION_MS),
           source: item,
           isCron: false
         });
@@ -94,7 +91,7 @@ export function TaskCalendar({ schedule, onDeleteSchedule }: TaskCalendarProps) 
                 title: item.task,
                 taskName: item.task,
                 start: d,
-                end: new Date(d.getTime() + 30 * 60 * 1000),
+                end: new Date(d.getTime() + DEFAULT_EVENT_DURATION_MS),
                 source: item,
                 isCron: true
               });
@@ -109,7 +106,7 @@ export function TaskCalendar({ schedule, onDeleteSchedule }: TaskCalendarProps) 
     });
 
     return generatedEvents;
-  }, [schedule, date]); // Re-generate when schedule changes or main date changes (navigation)
+  }, [schedule, date]);
 
   const handleSelectEvent = (event: CalendarEvent) => {
     setSelectedEvent(event);

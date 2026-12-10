@@ -10,7 +10,6 @@ interface SchedulerControlProps {
   onStop: () => void;
 }
 
-/** Scheduler state, next queued run, and the start/stop toggle. */
 export function SchedulerControl({ running, onStart, onStop }: SchedulerControlProps) {
   const { nextTask, remainingMs } = useNextTaskState();
 

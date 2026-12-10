@@ -1,54 +1,24 @@
-/**
- * Error Boundary Component for Ghost Runner Frontend
- *
- * This component catches JavaScript errors anywhere in the child component tree,
- * logs those errors, and displays a fallback UI instead of crashing the entire app.
- *
- * Related: Development Execution Plan Task 1.4.1
- */
-
 import { Component, type ReactNode, type ComponentType, type ErrorInfo } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 
-/**
- * Props for the ErrorBoundary component.
- */
 export interface ErrorBoundaryProps {
-  /** Child components to wrap */
   children: ReactNode;
-  /** Fallback component to render on error */
   Fallback?: ComponentType<FallbackProps>;
-  /** Callback when an error is caught */
   onError?: (error: Error, errorInfo: ErrorInfo) => void;
 }
 
-/**
- * Props passed to the fallback component.
- */
 export interface FallbackProps {
-  /** The error that was caught */
   error: Error;
-  /** Error info with component stack */
   errorInfo: ErrorInfo;
-  /** Function to reset the error boundary and retry */
   reset: () => void;
 }
 
-/**
- * State for the ErrorBoundary component.
- */
 interface ErrorBoundaryState {
-  /** Whether an error has occurred */
   hasError: boolean;
-  /** The error that was caught */
   error: Error | null;
-  /** Error info with component stack */
   errorInfo: ErrorInfo | null;
 }
 
-/**
- * Default fallback UI displayed when an error is caught.
- */
 function DefaultFallback({ error, errorInfo, reset }: FallbackProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4 text-foreground">
@@ -96,18 +66,6 @@ function DefaultFallback({ error, errorInfo, reset }: FallbackProps) {
   );
 }
 
-/**
- * Error Boundary class component.
- *
- * Catches errors in child components and displays a fallback UI.
- *
- * @example
- * <ErrorBoundary
- *   onError={(error, errorInfo) => console.error(error, errorInfo)}
- * >
- *   <App />
- * </ErrorBoundary>
- */
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
@@ -126,23 +84,17 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-    // Log error to console
     console.error('ErrorBoundary caught an error:', error, errorInfo);
 
-    // Store error info in state
     this.setState({
       errorInfo,
     });
 
-    // Call custom error handler if provided
     if (this.props.onError) {
       this.props.onError(error, errorInfo);
     }
   }
 
-  /**
-   * Reset the error boundary state and retry rendering.
-   */
   handleReset = (): void => {
     this.setState({
       hasError: false,
@@ -167,19 +119,6 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 }
 
-/**
- * Hook-based error boundary for functional components.
- * Uses a class component internally but provides a simpler API.
- *
- * @example
- * function App() {
- *   return (
- *     <WithErrorBoundary>
- *       <Dashboard />
- *     </WithErrorBoundary>
- *   );
- * }
- */
 export function WithErrorBoundary({
   children,
   Fallback,

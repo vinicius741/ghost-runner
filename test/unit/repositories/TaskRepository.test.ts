@@ -1,24 +1,14 @@
-/**
- * Unit tests for TaskRepository.
- *
- * Tests task discovery, file reading, and existence checking.
- *
- * @module test/unit/repositories/TaskRepository.test
- */
-
 import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert';
 import { TaskRepository } from '../../../src/server/repositories/TaskRepository';
 import * as fs from 'fs/promises';
 import path from 'path';
 
-// Mock fs/promises
 const mockReaddir = mock.fn<() => Promise<string[]>>();
 const mockReadFile = mock.fn<() => Promise<string>>();
 const mockWriteFile = mock.fn<() => Promise<void>>();
 const mockMkdir = mock.fn<() => Promise<void>>();
 
-// Replace fs functions with mocks
 const originalReaddir = fs.readdir;
 const originalReadFile = fs.readFile;
 const originalWriteFile = fs.writeFile;
@@ -30,16 +20,13 @@ describe('TaskRepository', () => {
   const bundledTasksDir = '/test/bundled/tasks';
 
   beforeEach(() => {
-    // Reset mocks
     mockReaddir.mock.resetCalls();
     mockReadFile.mock.resetCalls();
     mockWriteFile.mock.resetCalls();
     mockMkdir.mock.resetCalls();
 
-    // Create repository with test directory
     repository = new TaskRepository(testTasksDir, bundledTasksDir);
 
-    // Replace fs functions
     (fs as unknown as Record<string, unknown>).readdir = mockReaddir;
     (fs as unknown as Record<string, unknown>).readFile = mockReadFile;
     (fs as unknown as Record<string, unknown>).writeFile = mockWriteFile;
@@ -47,7 +34,6 @@ describe('TaskRepository', () => {
   });
 
   afterEach(() => {
-    // Restore original functions
     (fs as unknown as Record<string, unknown>).readdir = originalReaddir;
     (fs as unknown as Record<string, unknown>).readFile = originalReadFile;
     (fs as unknown as Record<string, unknown>).writeFile = originalWriteFile;
@@ -64,7 +50,6 @@ describe('TaskRepository', () => {
     });
 
     it('should discover tasks from public directory', async () => {
-      // Mock public directory with tasks
       mockReaddir.mock.mockImplementation((dirPath: string) => {
         if (dirPath.includes('public')) {
           return Promise.resolve(['task1.js', 'task2.js'] as unknown as fs.Dirent[]);

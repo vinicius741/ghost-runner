@@ -1,18 +1,9 @@
-/**
- * Integration tests for Tasks API endpoints.
- *
- * Tests the full request/response cycle for task-related endpoints.
- *
- * @module test/integration/api/tasks.test
- */
-
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert';
 import request from 'supertest';
 import express, { Express } from 'express';
 import { tasksRoutes } from '../../../src/server/routes/tasks';
 
-// Mock dependencies
 const mockApp: Express = express();
 mockApp.use(express.json());
 mockApp.use('/api', tasksRoutes);
@@ -33,7 +24,6 @@ describe('Tasks API', () => {
       const response = await request(mockApp)
         .get('/api/tasks');
 
-      // If tasks exist, verify structure
       if (response.body.tasks.length > 0) {
         const task = response.body.tasks[0];
         assert.ok(task.name);
@@ -70,7 +60,6 @@ describe('Tasks API', () => {
         .post('/api/record')
         .send({ taskName: 'test-record', type: 'private' });
 
-      // Recorder should start (or fail gracefully)
       assert.ok(response.status === 200 || response.status === 500);
     });
   });
@@ -80,7 +69,6 @@ describe('Tasks API', () => {
       const response = await request(mockApp)
         .post('/api/setup-login');
 
-      // Setup login should start (or fail gracefully)
       assert.ok(response.status === 200 || response.status === 500);
     });
   });

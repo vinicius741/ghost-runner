@@ -6,6 +6,9 @@ import { Server } from 'socket.io';
 import { shouldUseCompiledEntry } from '../../config/runtimePaths';
 import { resolveSpawnCwd } from '../utils/spawnUtils';
 
+// Gives the old scheduler process time to exit before a replacement is spawned.
+const SCHEDULER_RESTART_DELAY_MS = 1000;
+
 class SchedulerService {
   private schedulerProcess: ChildProcess | null = null;
 
@@ -82,10 +85,9 @@ class SchedulerService {
     if (this.schedulerProcess) {
       io.emit('log', '[System] Restarting scheduler to apply changes...');
       this.stop(io);
-      // Small delay to ensure process cleanup
       setTimeout(() => {
         this.start(io);
-      }, 1000);
+      }, SCHEDULER_RESTART_DELAY_MS);
     } else {
       io.emit('log', '[System] Starting scheduler to apply changes...');
       this.start(io);
@@ -93,5 +95,4 @@ class SchedulerService {
   }
 }
 
-// Singleton instance
 export default new SchedulerService();

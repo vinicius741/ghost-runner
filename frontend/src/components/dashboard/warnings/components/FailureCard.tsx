@@ -1,8 +1,3 @@
-/**
- * One task's failures: a summary row that expands to list each distinct
- * failure with its selector / URL / message and a link to full details.
- */
-
 import { ChevronDown, ChevronRight, Camera, FileCode2 } from 'lucide-react';
 import type { FailureRecord } from '@/types';
 import { Button } from '@/components/ui/button';

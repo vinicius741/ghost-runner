@@ -1,0 +1,16 @@
+diff --git a/frontend/src/components/common/StatusBadge.tsx b/frontend/src/components/common/StatusBadge.tsx
+new file mode 100644
+index 0000000..bf21950
+--- /dev/null
++++ b/frontend/src/components/common/StatusBadge.tsx
+@@ -0,0 +1,10 @@
++const STYLES = {
++  running: { label: 'Running', className: 'bg-card text-primary border border-border' },
++  success: { label: 'Succeeded', className: 'bg-card text-muted-foreground border border-border' },
++  failed: { label: 'Failed', className: 'bg-card text-destructive border border-border' },
++} as const;
++
++export function StatusBadge({ status }: { status: keyof typeof STYLES }) {
++  const { label, className } = STYLES[status];
++  return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs ${className}`}>{label}{status === 'running' ? '…' : ''}</span>;
++}

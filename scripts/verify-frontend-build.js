@@ -7,17 +7,14 @@ const { resolve } = require('path');
 const ROOT_DIR = resolve(__dirname, '..');
 const FRONTEND_DIST = resolve(ROOT_DIR, 'frontend/dist');
 
-// Step 1: Clean frontend dist (with --clean flag)
 if (process.argv.includes('--clean')) {
   rmSync(FRONTEND_DIST, { recursive: true, force: true });
   console.log('✓ Cleaned frontend/dist');
 }
 
-// Step 2: Build frontend
 console.log('Building frontend...');
 execSync('cd frontend && pnpm run build', { stdio: 'inherit', cwd: ROOT_DIR });
 
-// Step 3: Verify output exists
 if (!existsSync(FRONTEND_DIST)) {
   console.error('✗ frontend/dist not found after build!');
   process.exit(1);
@@ -29,7 +26,6 @@ if (files.length === 0) {
   process.exit(1);
 }
 
-// Step 4: Create build manifest
 const manifest = {
   buildTime: new Date().toISOString(),
   fileCount: files.length,

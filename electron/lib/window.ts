@@ -9,7 +9,6 @@ export function configurePermissions(allowedOrigins: Set<string>): void {
 
     defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
         if (!ALLOWED_PERMISSIONS.has(permission)) {
-            // Permission is not allowed by default
             callback(false);
             return;
         }

@@ -1,18 +1,9 @@
-/**
- * Integration tests for Scheduler API endpoints.
- *
- * Tests the full request/response cycle for scheduler-related endpoints.
- *
- * @module test/integration/api/scheduler.test
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import request from 'supertest';
 import express, { Express } from 'express';
 import { schedulerRoutes } from '../../../src/server/routes/scheduler';
 
-// Mock app
 const mockApp: Express = express();
 mockApp.use(express.json());
 mockApp.use('/api', schedulerRoutes);
@@ -48,7 +39,6 @@ describe('Scheduler API', () => {
         .expect('Content-Type', /json/);
 
       assert.strictEqual(response.status, 200);
-      // nextTask can be null or an object
       assert.ok(response.body.nextTask === null || typeof response.body.nextTask === 'object');
     });
   });
@@ -73,7 +63,6 @@ describe('Scheduler API', () => {
           ]
         });
 
-      // Should either succeed or fail gracefully
       assert.ok(response.status === 200 || response.status === 500);
     });
   });
@@ -83,7 +72,6 @@ describe('Scheduler API', () => {
       const response = await request(mockApp)
         .post('/api/scheduler/start');
 
-      // Should return a message
       assert.ok(response.status === 200);
       assert.ok(response.body.message);
     });
@@ -94,7 +82,6 @@ describe('Scheduler API', () => {
       const response = await request(mockApp)
         .post('/api/scheduler/stop');
 
-      // Should return a message
       assert.strictEqual(response.status, 200);
       assert.ok(response.body.message);
     });

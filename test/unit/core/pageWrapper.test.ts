@@ -1,11 +1,3 @@
-/**
- * Unit tests for MonitoredPage wrapper.
- *
- * Tests Playwright Page wrapper for automatic failure detection.
- *
- * @module test/unit/core/pageWrapper.test
- */
-
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert';
 import { MonitoredPage, createMonitoredPage } from '../../../src/core/pageWrapper';
@@ -16,9 +8,6 @@ import {
 } from '../../../src/core/errors';
 import type { Page, Response, ElementHandle } from 'playwright';
 
-/**
- * Creates a mock Playwright Page instance with overridable methods.
- */
 function createMockPage(overrides: Partial<Page> = {}): Page {
   const defaultPage = {
     url: () => 'https://example.com/current',
@@ -353,7 +342,6 @@ describe('MonitoredPage', () => {
       });
       const mp = new MonitoredPage(page, { taskName: 'test' });
 
-      // Should not throw for 404 when waitUntil is domcontentloaded
       const response = await mp.goto('https://example.com', { waitUntil: 'domcontentloaded' });
       assert.strictEqual(response?.status(), 404);
     });

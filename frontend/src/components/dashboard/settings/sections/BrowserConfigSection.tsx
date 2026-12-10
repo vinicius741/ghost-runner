@@ -1,7 +1,3 @@
-/**
- * Browser channel, custom executable path, and the active profile.
- */
-
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -11,7 +7,6 @@ export type BrowserChannel = 'chrome' | 'chromium' | 'msedge';
 export interface BrowserConfigSectionProps {
   browserChannel?: BrowserChannel;
   executablePath?: string;
-  /** Current profile directory (read-only). */
   profileDir?: string;
   onBrowserChannelChange: (channel: BrowserChannel) => void;
   onExecutablePathChange: (path?: string) => void;

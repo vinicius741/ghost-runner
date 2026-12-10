@@ -1,13 +1,3 @@
-/**
- * Unit tests for browserConfig profile-lock remediation helpers.
- *
- * Covers detection of "profile already in use" launch errors, stale Chromium
- * lock file cleanup (including broken symlinks), and targeted termination of
- * leftover browser processes bound to the app's --user-data-dir.
- *
- * @module test/unit/config/browserConfig.test
- */
-
 import { describe, it, after } from 'node:test';
 import assert from 'node:assert';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -22,7 +12,6 @@ import {
 
 const spawned: ChildProcess[] = [];
 
-/** Spawns a live node process whose command line advertises the given user-data-dir. */
 function spawnFakeBrowserProcess(userDataDir: string): ChildProcess {
   const child = spawn(
     process.execPath,

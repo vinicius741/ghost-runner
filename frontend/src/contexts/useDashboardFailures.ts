@@ -4,9 +4,6 @@ import { getSocket } from './dashboardSocket';
 import type { LogType } from './useDashboardLogs';
 import { apiClient } from '@/lib/apiClient';
 
-/**
- * Hook to manage task failure records state and actions.
- */
 export function useDashboardFailures(addLog: (message: string, type?: LogType) => void) {
   const [failures, setFailures] = useState<FailureRecord[]>([]);
 
@@ -40,7 +37,6 @@ export function useDashboardFailures(addLog: (message: string, type?: LogType) =
     }
   }, []);
 
-  // Set up socket event listeners and initial fetch
   useEffect(() => {
     fetchFailures();
 

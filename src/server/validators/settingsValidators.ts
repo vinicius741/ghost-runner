@@ -1,15 +1,6 @@
-/**
- * Zod validation schemas for settings-related API endpoints.
- *
- * @module server/validators/settingsValidators
- */
-
 import { z } from 'zod';
 import { DEFAULT_LOCATION } from '../../../shared/types';
 
-/**
- * Geolocation coordinates schema.
- */
 export const geolocationSchema = z.object({
   latitude: z
     .number()
@@ -21,9 +12,6 @@ export const geolocationSchema = z.object({
     .max(180, 'Longitude must be <= 180'),
 });
 
-/**
- * Settings schema for the application.
- */
 export const settingsSchema = z.object({
   geolocation: geolocationSchema,
   headless: z.boolean().optional(),
@@ -32,17 +20,12 @@ export const settingsSchema = z.object({
   executablePath: z.string().max(1000).optional(),
 }).passthrough(); // Allow additional fields for future extensibility
 
-/**
- * Request body schema for PUT /api/settings
- */
+// Request body for PUT /api/settings
 export const saveSettingsSchema = z.object({
   settings: settingsSchema,
 });
 
-/**
- * Validates that geolocation is not using default values.
- * Useful for warning users they should set their actual location.
- */
+// Returns true when the coordinates equal DEFAULT_LOCATION, i.e. the user has not set their own location.
 export function isDefaultGeolocation(latitude: number, longitude: number): boolean {
   return (
     latitude === DEFAULT_LOCATION.latitude &&
@@ -50,8 +33,5 @@ export function isDefaultGeolocation(latitude: number, longitude: number): boole
   );
 }
 
-/**
- * Type exports for inferred types
- */
 export type SettingsInput = z.infer<typeof settingsSchema>;
 export type SaveSettingsInput = z.infer<typeof saveSettingsSchema>;

@@ -54,7 +54,6 @@ async function verify(tag) {
   }
 }
 
-/** Waits for CI on the commit, or fails when it has not passed. */
 function ensureCiPassed(sha) {
   const runs = ghJson(['run', 'list', '-R', REPO, '--workflow', 'ci.yml', '--commit', sha,
     '--json', 'databaseId,status,conclusion,url', '--limit', '10']);

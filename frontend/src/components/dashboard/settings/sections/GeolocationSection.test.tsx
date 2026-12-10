@@ -1,12 +1,4 @@
-/**
- * Tests for the GeolocationSection detect-location flow.
- *
- * Regression coverage: coordinates detected via "Use Current Location" must be
- * propagated through onGeolocationChange so the inputs and map update, instead
- * of being written to hook-internal state that nothing renders.
- *
- * @module components/dashboard/settings/sections/GeolocationSection.test
- */
+// Regression: detected coordinates must reach onGeolocationChange, not only hook-internal state that nothing renders.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';

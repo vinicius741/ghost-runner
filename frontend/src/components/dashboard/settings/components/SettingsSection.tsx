@@ -6,7 +6,6 @@ interface SettingsSectionProps {
   children: ReactNode;
 }
 
-/** A settings group: label column on the left, controls on the right. */
 export function SettingsSection({ title, description, children }: SettingsSectionProps) {
   return (
     <section className="grid gap-4 px-5 py-5 md:grid-cols-[220px_minmax(0,1fr)] md:gap-8">

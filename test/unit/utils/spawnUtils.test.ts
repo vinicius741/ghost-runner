@@ -1,11 +1,3 @@
-/**
- * Unit tests for spawnUtils utilities.
- *
- * Tests ASAR path resolution for child process spawning.
- *
- * @module test/unit/utils/spawnUtils.test
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import path from 'path';
@@ -64,27 +56,22 @@ describe('spawnUtils', () => {
       it('should handle Windows-style ASAR paths (forward slashes)', () => {
         const asarPath = 'C:/Users/user/app/resources/app.asar';
         const result = resolveSpawnCwd(asarPath);
-        // path.dirname on Unix treats 'C:/Users/user/app/resources/app.asar' as a file
-        // and returns the parent
         assert.strictEqual(result, 'C:/Users/user/app/resources');
       });
     });
 
     describe('edge cases', () => {
       it('should return empty string unchanged (no .asar suffix)', () => {
-        // Empty string doesn't end with .asar, so it's returned as-is
         const result = resolveSpawnCwd('');
         assert.strictEqual(result, '');
       });
 
       it('should handle root path', () => {
-        // On Unix systems, root path doesn't end with .asar
         const result = resolveSpawnCwd('/');
         assert.strictEqual(result, '/');
       });
 
       it('should handle path that is just .asar', () => {
-        // This is an edge case that shouldn't happen in practice
         const result = resolveSpawnCwd('app.asar');
         assert.strictEqual(result, '.');
       });
@@ -96,7 +83,6 @@ describe('spawnUtils', () => {
       });
 
       it('should be case-sensitive for .asar extension', () => {
-        // .ASAR should not be treated as ASAR archive
         const asarUpperPath = '/path/to/app.ASAR';
         assert.strictEqual(resolveSpawnCwd(asarUpperPath), asarUpperPath);
       });

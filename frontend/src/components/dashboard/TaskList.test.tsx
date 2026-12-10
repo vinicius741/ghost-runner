@@ -1,9 +1,3 @@
-/**
- * Tests for TaskList component.
- *
- * @module components/dashboard/TaskList.test
- */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ComponentProps } from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
@@ -50,7 +44,6 @@ describe('TaskList', () => {
   it('should display task type badges', () => {
     render(<TaskList {...createProps()} />);
 
-    // Check for type indicators
     const badges = screen.getAllByText(/public|private|root/i);
     expect(badges.length).toBeGreaterThan(0);
   });
@@ -69,14 +62,12 @@ describe('TaskList', () => {
   it('should show empty state when no tasks', () => {
     render(<TaskList {...createProps({ tasks: [] })} />);
 
-    // Should show some indication of empty state
     expect(screen.queryByText('test-task-1')).not.toBeInTheDocument();
   });
 
   it('should show search input for filtering tasks', () => {
     render(<TaskList {...createProps()} />);
 
-    // Search input should be present
     const searchInput = screen.getByPlaceholderText(/search/i);
     expect(searchInput).toBeInTheDocument();
   });
@@ -115,7 +106,6 @@ describe('TaskList', () => {
     it('should show spinner when task is running', () => {
       render(<TaskList {...createProps({ runningTasks: new Set(['test-task-1']) })} />);
 
-      // Check for the spinner icon (Loader2 with animate-spin)
       const taskCard = screen.getByRole('button', { name: /test-task-1.*running/i });
       expect(taskCard).toBeInTheDocument();
       expect(taskCard).toHaveAttribute('aria-disabled', 'true');
@@ -135,7 +125,6 @@ describe('TaskList', () => {
       const onRunTask = vi.fn();
       render(<TaskList {...createProps({ runningTasks: new Set(['other-task']), onRunTask })} />);
 
-      // test-task-1 is not in runningTasks, so it should be clickable
       const taskCard = screen.getByRole('button', { name: /run test-task-1/i });
       fireEvent.click(taskCard);
 
@@ -149,13 +138,11 @@ describe('TaskList', () => {
       const taskCard = screen.getByRole('button', { name: /run test-task-1/i });
       expect(taskCard).toHaveAttribute('tabIndex', '0');
 
-      // Test Enter key
       fireEvent.keyDown(taskCard, { key: 'Enter' });
       expect(onRunTask).toHaveBeenCalledWith('test-task-1');
 
       vi.clearAllMocks();
 
-      // Test Space key
       fireEvent.keyDown(taskCard, { key: ' ' });
       expect(onRunTask).toHaveBeenCalledWith('test-task-1');
     });
@@ -167,7 +154,6 @@ describe('TaskList', () => {
       const taskCard = screen.getByRole('button', { name: /test-task-1.*running/i });
       expect(taskCard).toHaveAttribute('tabIndex', '-1');
 
-      // Keyboard events should not trigger onRunTask
       fireEvent.keyDown(taskCard, { key: 'Enter' });
       expect(onRunTask).not.toHaveBeenCalled();
     });

@@ -5,8 +5,7 @@ import { launchBrowser } from '../config/browserConfig';
     console.log('Starting Stealth Browser Test...');
     const context = await launchBrowser();
 
-    // In a persistent context, there might already be a page, or we create one.
-    // launchPersistentContext usually opens a page by default.
+    // launchPersistentContext usually opens a page already, so reuse it when present.
     const pages = context.pages();
     const page = pages.length > 0 ? pages[0] : await context.newPage();
 
@@ -16,7 +15,6 @@ import { launchBrowser } from '../config/browserConfig';
     console.log('Page loaded. Please verify the results manually.');
     console.log('Look for "WebDriver" -> false (green).');
 
-    // Keep it open for observation as per instructions
     console.log('Browser will remain open for 30 seconds for verification...');
     await page.waitForTimeout(30000);
 

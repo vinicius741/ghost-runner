@@ -1,7 +1,3 @@
-/**
- * Latitude / longitude inputs.
- */
-
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import type { GeolocationSettings } from '@/types';

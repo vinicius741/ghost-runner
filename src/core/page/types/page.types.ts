@@ -1,18 +1,5 @@
-/**
- * Page wrapper type definitions for the Ghost Runner core module.
- *
- * This module contains all types related to the MonitoredPage class,
- * which wraps Playwright's Page for automatic failure detection.
- *
- * @module core/page/types/page.types
- */
-
 import type { Page } from 'playwright';
 
-/**
- * Extract option types from Page methods using Parameters utility type.
- * These types match the Playwright Page method signatures for type safety.
- */
 export type PageMethods = Page;
 export type ClickOptions = Parameters<PageMethods['click']>[1];
 export type FillOptions = Parameters<PageMethods['fill']>[2];
@@ -41,28 +28,18 @@ export type SetContentOptions = Parameters<PageMethods['setContent']>[1];
 export type EmulateMediaOptions = Parameters<PageMethods['emulateMedia']>[0];
 export type CloseOptions = Parameters<PageMethods['close']>[0];
 
-/**
- * Options for creating a monitored page.
- * Configures the behavior of the MonitoredPage wrapper.
- */
 export interface MonitoredPageOptions {
-  /** Name of the task using this page (for error reporting) */
   taskName: string;
-  /** Default timeout for selector waits in milliseconds (default: 30000) */
+  /** Milliseconds; default 30000. */
   defaultSelectorTimeout?: number;
-  /** Default timeout for navigation in milliseconds (default: 30000) */
+  /** Milliseconds; default 30000. */
   defaultNavigationTimeout?: number;
 }
 
-/**
- * Internal state for the monitored page.
- * Maintains configuration during the page lifecycle.
- */
 export interface MonitoredPageState {
-  /** Name of the task using this page */
   taskName: string;
-  /** Default timeout for selector waits in milliseconds */
+  /** Milliseconds. */
   defaultSelectorTimeout: number;
-  /** Default timeout for navigation in milliseconds */
+  /** Milliseconds. */
   defaultNavigationTimeout: number;
 }

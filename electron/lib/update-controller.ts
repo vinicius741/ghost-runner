@@ -1,7 +1,7 @@
 import type { AppUpdater } from 'electron-updater';
 import type { UpdateState } from '../../shared/types/desktop';
 
-/** Keeps update downloads and UI state in sync, including background failures. */
+/** Failures from background checks and installs are reported through state, never thrown. */
 export function createUpdateController(
   updater: Pick<AppUpdater, 'on' | 'checkForUpdates' | 'quitAndInstall' | 'autoDownload' | 'autoInstallOnAppQuit' | 'allowPrerelease'>,
   currentVersion: string,

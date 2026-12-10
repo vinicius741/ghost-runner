@@ -1,8 +1,3 @@
-/**
- * Session setup: launches a browser for a one-time manual login whose
- * cookies are reused by every automation.
- */
-
 import { Button } from '@/components/ui/button';
 import { Loader2, LogIn } from 'lucide-react';
 import { SettingsSection } from '../components/SettingsSection';

@@ -3,10 +3,6 @@ import * as failuresController from '../controllers/failures';
 
 const router = Router();
 
-/**
- * GET /api/failures
- * Returns all failure records.
- */
 router.get('/failures', async (req: Request, res: Response) => {
   try {
     const result = await failuresController.getFailuresHandler();
@@ -17,10 +13,6 @@ router.get('/failures', async (req: Request, res: Response) => {
   }
 });
 
-/**
- * DELETE /api/failures
- * Clears all failure records.
- */
 router.delete('/failures', async (req: Request, res: Response) => {
   try {
     const io = req.app.get('io');
@@ -33,17 +25,13 @@ router.delete('/failures', async (req: Request, res: Response) => {
 });
 
 /**
- * POST /api/failures/:id/dismiss
- * Dismisses a specific failure by ID.
- *
- * Note: Express may return `req.params.id` as an array in certain edge cases
- * (e.g., malformed route patterns or middleware interference). We handle this defensively.
+ * req.params.id can arrive as an array for malformed route patterns or middleware
+ * interference, so the first element is taken.
  */
 router.post('/failures/:id/dismiss', async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const io = req.app.get('io');
-    // Defensive: handle edge case where Express returns id as array
     const failureId = Array.isArray(id) ? id[0] : id;
     const result = await failuresController.dismissFailureHandler(failureId, io);
     if (!result.success) {

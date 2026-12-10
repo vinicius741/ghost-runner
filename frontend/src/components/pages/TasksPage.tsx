@@ -12,7 +12,6 @@ import { TaskCalendar } from '@/components/dashboard/TaskCalendar';
 
 type ScheduleView = 'list' | 'calendar';
 
-/** Run tasks and schedule them from one page. */
 export function TasksPage({ onRecordTask }: { onRecordTask: () => void }) {
   const {
     tasks,

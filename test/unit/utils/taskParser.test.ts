@@ -1,11 +1,3 @@
-/**
- * Unit tests for taskParser utilities.
- *
- * Tests task status parsing from stdout markers.
- *
- * @module test/unit/utils/taskParser.test
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import {

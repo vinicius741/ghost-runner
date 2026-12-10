@@ -13,10 +13,8 @@ interface LogsConsoleProps {
   title?: string;
   /** Show only the most recent N lines (keeps compact panels light). */
   limit?: number;
-  /** Show the All / Errors / System filter. */
   filterable?: boolean;
   className?: string;
-  /** Classes for the scrolling body, e.g. a fixed height. */
   bodyClassName?: string;
 }
 

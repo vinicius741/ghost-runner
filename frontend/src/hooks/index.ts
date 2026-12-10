@@ -1,12 +1,3 @@
-/**
- * Hooks Index - Centralized exports for all custom hooks
- *
- * This file re-exports all custom hooks for convenient importing.
- *
- * @example
- * import { useApi, useSocket, useFailureFilters, useScheduler } from '@/hooks';
- */
-
 export { useApi, useGet, usePost } from './useApi';
 export type { UseApiResult, UseApiOptions } from './useApi';
 

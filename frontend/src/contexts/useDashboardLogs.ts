@@ -14,9 +14,6 @@ export function classifySocketLog(message: string): LogType {
   return 'normal';
 }
 
-/**
- * Hook to manage dashboard logs state, socket connection, and operations.
- */
 export function useDashboardLogs() {
   const [logs, setLogs] = useState<LogEntry[]>([]);
 
@@ -35,7 +32,6 @@ export function useDashboardLogs() {
     setLogs([]);
   }, []);
 
-  // Listen to live logs from the socket
   useEffect(() => {
     const socket = getSocket();
     const handleLog = (message: string) => {
