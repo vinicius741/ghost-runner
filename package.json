@@ -40,27 +40,27 @@
   },
   "homepage": "https://github.com/vinicius741/ghost-runner#readme",
   "dependencies": {
-    "cron-parser": "^5.10.0",
-    "dotenv": "^17.4.2",
+    "cron-parser": "^5.12.0",
+    "dotenv": "^18.0.10",
     "electron-updater": "^6.8.11",
-    "express": "^5.2.1",
+    "express": "^5.3.0",
     "node-cron": "^4.6.0",
-    "playwright": "^1.63.0",
+    "playwright": "^1.66.1",
     "playwright-extra": "^4.3.6",
     "puppeteer-extra-plugin-stealth": "^2.11.2",
-    "socket.io": "^4.8.3",
-    "zod": "^4.6.2"
+    "socket.io": "^4.8.4",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
-    "@types/node": "^26.5.1",
+    "@types/node": "^26.6.12",
     "@types/supertest": "^7.2.1",
     "c8": "^12.0.0",
-    "electron": "^44.3.0",
-    "electron-builder": "^26.15.3",
-    "supertest": "^7.2.2",
-    "tsx": "^4.23.13",
-    "typescript": "^7.0.2"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
   },
   "build": {
     "appId": "com.ghostrunner.desktop",
